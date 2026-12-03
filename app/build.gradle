@@ -63,7 +63,7 @@ android {
         }
     }
     testOptions {
-        // Legacy device entities construct an unused Android Handler in JVM persistence tests.
+        // Legacy scanner initializers invoke Android-only methods in local JVM tests.
         unitTests.returnDefaultValues = true
         unitTests.all {
             it.failOnNoDiscoveredTests = false
