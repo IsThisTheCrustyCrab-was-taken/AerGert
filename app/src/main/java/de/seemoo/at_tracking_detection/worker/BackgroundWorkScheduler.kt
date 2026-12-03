@@ -23,9 +23,11 @@ import javax.inject.Singleton
 
 @Singleton
 class BackgroundWorkScheduler @Inject constructor(
-    private val workManager: WorkManager,
+    private val workManagerProvider: dagger.Lazy<WorkManager>,
     private val backgroundWorkBuilder: BackgroundWorkBuilder
 ) {
+    // Injecting the scheduler must not initialize WorkManager during Application binding.
+    private val workManager: WorkManager get() = workManagerProvider.get()
 
     fun launch() {
         // We now scan with Alarms instead of periodic workers, since they have proven to be unreliable

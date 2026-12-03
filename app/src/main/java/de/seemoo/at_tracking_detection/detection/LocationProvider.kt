@@ -33,7 +33,7 @@ open class LocationProvider @Inject constructor(
     private var bestLastLocation: Location? = null
     private val locationRequesters = ArrayList<LocationRequester>()
 
-    fun getLastLocation(checkRequirements: Boolean = true): Location? {
+    open fun getLastLocation(checkRequirements: Boolean = true): Location? {
         if (ContextCompat.checkSelfPermission(
                 ATTrackingDetectionApplication.getAppContext(),
                 Manifest.permission.ACCESS_FINE_LOCATION

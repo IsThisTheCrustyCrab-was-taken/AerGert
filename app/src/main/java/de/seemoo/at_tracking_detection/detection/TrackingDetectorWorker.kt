@@ -50,7 +50,8 @@ class TrackingDetectorWorker @AssistedInject constructor(
             val device = deviceRepository.getDevice(mapEntry.key) ?: return@forEach
             val useLocation = SharedPrefs.useLocationInTrackingDetection
 
-            if (throwNotification(device, useLocation, beaconRepository)) {
+            if (PhantomTracker.allowsTrackingWarning(device.address) &&
+                throwNotification(device, useLocation, beaconRepository)) {
                 // Send Notification
                 Timber.d("Conditions for device ${device.address} being a tracking device are true... Sending Notification!")
                 notificationService.sendTrackingNotification(device)
@@ -95,22 +96,23 @@ class TrackingDetectorWorker @AssistedInject constructor(
             return beaconsPerDevice
         }
 
-        private fun throwNotification(device: BaseDevice, useLocation: Boolean, beaconRepository: BeaconRepository): Boolean {
+        internal fun throwNotification(device: BaseDevice, useLocation: Boolean, beaconRepository: BeaconRepository,
+                                       now: LocalDateTime = LocalDateTime.now()): Boolean {
             val minNumberOfLocations: Int = RiskLevelEvaluator.getNumberOfLocationsToBeConsideredForTrackingDetection(device.deviceType)
             val minTrackedTime: Long = RiskLevelEvaluator.getMinutesAtLeastTrackedBeforeAlarm() // in minutes
 
             val deviceIdentifier: String = device.address
             val relevantHours: Long = device.deviceType?.getNumberOfHoursToBeConsideredForTrackingDetection() ?: RiskLevelEvaluator.RELEVANT_HOURS_TRACKING
-            var considerDetectionEventSince: LocalDateTime = RiskLevelEvaluator.getRelevantTrackingDateForTrackingDetection(relevantHours)
+            var considerDetectionEventSince: LocalDateTime = now.minusHours(relevantHours)
 
             val lastNotificationSent = device.lastNotificationSent
             if (lastNotificationSent != null) {
                 // For subsequent notifications, enforce a minimum wait time between notifications (for the same tracker)
                 val minHoursBetweenNotifications: Long = RiskLevelEvaluator.getHoursBetweenNotifications()
-                if (Duration.between(lastNotificationSent, LocalDateTime.now()).toHours() < minHoursBetweenNotifications) {
+                if (Duration.between(lastNotificationSent, now).toHours() < minHoursBetweenNotifications) {
                     return false
                 }
-                if (lastNotificationSent > considerDetectionEventSince && lastNotificationSent < LocalDateTime.now()) {
+                if (lastNotificationSent > considerDetectionEventSince && lastNotificationSent < now) {
                     considerDetectionEventSince = lastNotificationSent
                 }
             }
