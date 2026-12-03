@@ -29,6 +29,7 @@ class NotificationService @Inject constructor(
 ) {
     @SuppressLint("MissingPermission")
     suspend fun sendTrackingNotification(baseDevice: BaseDevice) {
+        if (!de.seemoo.at_tracking_detection.detection.PhantomTracker.allowsTrackingWarning(baseDevice.address)) return
         val notificationId = notificationViewModel.insertToDb(deviceAddress = baseDevice.address)
         with(notificationManagerCompat) {
             if (this.areNotificationsEnabled() && !SharedPrefs.deactivateBackgroundScanning) {
@@ -43,6 +44,7 @@ class NotificationService @Inject constructor(
 
     @SuppressLint("MissingPermission")
     fun sendObserveTrackerNotification(deviceAddress: String, deviceTypeString: String, observationDuration: Long, observationPositive: Boolean) {
+        if (observationPositive && !de.seemoo.at_tracking_detection.detection.PhantomTracker.allowsTrackingWarning(deviceAddress)) return
         val notificationId = generateUniqueNotificationId()
         with(notificationManagerCompat) {
             if (this.areNotificationsEnabled() && !SharedPrefs.deactivateBackgroundScanning) {

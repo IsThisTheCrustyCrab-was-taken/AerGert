@@ -35,7 +35,9 @@ data class Scan(
     /**
      *  Comma separated list of device types found during the scan
      */
-    @ColumnInfo(name = "device_types_found") var devicesTypesFound: String?
+    @ColumnInfo(name = "device_types_found") var devicesTypesFound: String?,
+
+    @ColumnInfo(defaultValue = "0") var phantomRecorded: Boolean = false
 
 ) {
     constructor(

@@ -6,61 +6,45 @@ import androidx.core.content.getSystemService
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.seemoo.at_tracking_detection.detection.LocationProvider
 import de.seemoo.at_tracking_detection.detection.LocationRequester
+import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import timber.log.Timber
-import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
 class LocationProviderTest {
+    private val locationManager get() =
+        requireNotNull(ATTrackingDetectionApplication.getAppContext().getSystemService<LocationManager>())
 
-    @Test
-    fun testGettingLocation() {
-        val lock = CountDownLatch(1)
-        val context = ATTrackingDetectionApplication.getAppContext()
-        val locationManager = context.getSystemService<LocationManager>()
-        assert(locationManager != null)
-        val locationProvider = LocationProvider(locationManager!!)
-
-        // Getting the current location
-        val startTime = LocalDateTime.now()
-        locationProvider.lastKnownOrRequestLocationUpdates(object : LocationRequester() {
+    private fun requestLocation(): Location {
+        val received = AtomicReference<Location?>()
+        val ready = CountDownLatch(1)
+        val provider = LocationProvider(locationManager)
+        val immediate = provider.lastKnownOrRequestLocationUpdates(object : LocationRequester() {
             override fun receivedAccurateLocationUpdate(location: Location) {
-                lock.countDown()
-                val endTime = LocalDateTime.now()
-                val timeDiff = ChronoUnit.SECONDS.between(startTime, endTime)
-                Timber.d("Took ${timeDiff}s to get a valid location")
+                // Assertions belong on the test thread, never in a main-thread callback.
+                received.set(location)
+                ready.countDown()
             }
         }, 60_000)
-
-
-        lock.await(60, TimeUnit.SECONDS)
+        if (immediate != null) return immediate
+        assertTrue("No location was returned before the request timeout", ready.await(65, TimeUnit.SECONDS))
+        return requireNotNull(received.get())
     }
 
-    @Test
-    fun testGettingLocationPreSDK31() {
-        val lock = CountDownLatch(1)
-        val context = ATTrackingDetectionApplication.getAppContext()
-        val locationManager = context.getSystemService<LocationManager>()
-        assert(locationManager != null)
-        val locationProvider = LocationProvider(locationManager!!)
+    @Test fun testGettingLocation() {
+        val location = requestLocation()
+        assertTrue(location.hasAccuracy())
+        assertTrue(location.latitude in -90.0..90.0)
+        assertTrue(location.longitude in -180.0..180.0)
+    }
 
-        // Getting the current location
-        val startTime = LocalDateTime.now()
-        locationProvider.lastKnownOrRequestLocationUpdates(object : LocationRequester() {
-            override fun receivedAccurateLocationUpdate(location: Location) {
-            lock.countDown()
-            val endTime = LocalDateTime.now()
-            val timeDiff = ChronoUnit.SECONDS.between(startTime, endTime)
-            Timber.d("Took ${timeDiff}s to get a valid location")
-            assert(location.provider == "network" || location.provider == "gps")
-            }
-        }, 60_000)
-
-        lock.await(60, TimeUnit.SECONDS)
+    @Test fun testGettingLocationPreSDK31() {
+        val location = requestLocation()
+        // Newer Android versions can legitimately return a fused or passive fix too.
+        assertTrue("Location must come from a registered provider",
+            location.provider in locationManager.allProviders)
     }
 }

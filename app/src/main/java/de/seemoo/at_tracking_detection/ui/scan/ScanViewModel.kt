@@ -265,6 +265,7 @@ class ScanViewModel @Inject constructor(
     }
 
     fun isElementHighRisk (device: BaseDevice?, wrappedScanResult: ScanResultWrapper): Boolean {
+        if (!de.seemoo.at_tracking_detection.detection.PhantomTracker.allowsTrackingWarning(device?.address)) return false
         val isUnsafeConnectionState = wrappedScanResult.connectionState in DeviceManager.unsafeConnectionState
         val deviceIsIgnored = device?.ignore == true
         val deviceIsSafeTracker = device?.safeTracker == true

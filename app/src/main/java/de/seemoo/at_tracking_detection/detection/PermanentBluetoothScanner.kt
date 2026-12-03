@@ -104,6 +104,46 @@ object PermanentBluetoothScanner: LocationHistoryListener {
         }
 
     private var locationRetrievedCallback: (() -> Unit)? = null
+    private var phantomSession: PhantomScanSession? = null
+    private var phantomTimer: kotlinx.coroutines.Job? = null
+    private val phantomScope = CoroutineScope(Dispatchers.IO)
+
+    @Synchronized
+    internal fun scanAccepted() {
+        if (phantomSession != null) return
+        phantomSession = PhantomScanSession(false, ScanSettings.SCAN_MODE_LOW_POWER).also { it.started() }
+        phantomTimer = phantomScope.launch {
+            delay(SCAN_WINDOW_MS)
+            finishPhantomWindow().join()
+            synchronized(this@PermanentBluetoothScanner) {
+                // Stop/failure must not race a completed window into starting another one.
+                if (phantomTimer?.isActive == true) scanAccepted()
+            }
+        }
+    }
+
+    @Synchronized
+    internal fun scanFailed() {
+        phantomSession?.failed()
+        phantomSession = null
+        phantomTimer?.cancel()
+        phantomTimer = null
+    }
+
+    @Synchronized
+    internal fun finishPhantomWindow(): kotlinx.coroutines.Job {
+        val session = phantomSession
+        phantomSession = null
+        val fix = location
+        return phantomScope.launch { session?.finish(fix) }
+    }
+
+    @Synchronized
+    private fun stopPhantomRecording() {
+        phantomTimer?.cancel()
+        phantomTimer = null
+        finishPhantomWindow()
+    }
 
     private var isWaitingForLocationUpdate = false
 
@@ -150,6 +190,7 @@ object PermanentBluetoothScanner: LocationHistoryListener {
      */
     private val bluetoothStateListener = object : BluetoothStateMonitor.Listener {
         override fun onBluetoothStateChanged(enabled: Boolean) {
+            if (!enabled) scanFailed()
             // Skip if already inside startPendingIntentScan()
             if (pendingIntentScanInProgress) return
 
@@ -238,8 +279,10 @@ object PermanentBluetoothScanner: LocationHistoryListener {
             val errorCode = scanner.startScan(DeviceManager.scanFilter, scanSettings, pi)
             if (errorCode == 0) {
                 pendingIntentScanActive = true
+                scanAccepted()
                 BLELogger.i("PendingIntent BLE scan started successfully")
             } else {
+                scanFailed()
                 BLELogger.e("PendingIntent BLE scan failed with error: $errorCode")
             }
 
@@ -251,6 +294,7 @@ object PermanentBluetoothScanner: LocationHistoryListener {
                 BluetoothStateMonitor.addListener(bluetoothStateListener)
             }
         } catch (t: Throwable) {
+            scanFailed()
             BLELogger.e("PendingIntent scan start failed: ${t.message}")
         } finally {
             pendingIntentScanInProgress = false
@@ -260,6 +304,7 @@ object PermanentBluetoothScanner: LocationHistoryListener {
     @SuppressLint("MissingPermission")
     private fun stopPendingIntentScan() {
         pendingIntentScanActive = false
+        stopPhantomRecording()
         try {
             val manager = applicationContext
                 .getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
@@ -318,7 +363,9 @@ object PermanentBluetoothScanner: LocationHistoryListener {
                         callerTag = "PermanentBluetoothScanner",
                         filters = filters,
                         settings = scanSettings,
-                        callback = leScanCallback
+                        callback = leScanCallback,
+                        onStarted = { scanAccepted() },
+                        onStopped = { stopPhantomRecording() },
                     )
 
                     // Sleep a bit before re-asserting; not too often to avoid churn
@@ -343,6 +390,7 @@ object PermanentBluetoothScanner: LocationHistoryListener {
 
     private fun stopCallbackScan() {
         keepRunning = false
+        stopPhantomRecording()
         // Do NOT call shutdownNow; it interrupts threads mid-call and can trigger InterruptedException in the framework.
         executor.shutdown()
         // Optionally, replace the executor with a new one if you need to start again later
@@ -600,6 +648,7 @@ object PermanentBluetoothScanner: LocationHistoryListener {
         }
 
         override fun onScanFailed(errorCode: Int) {
+            scanFailed()
             super.onScanFailed(errorCode)
 
             if (errorCode == 2 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -621,6 +670,7 @@ object PermanentBluetoothScanner: LocationHistoryListener {
     }
 
     override fun receivedNewLocation(location: android.location.Location) {
+        this.location = location
         isWaitingForLocationUpdate = false
         BLELogger.d("Permanent scanner got a location update ${location.privacyPrint()} from ${location.provider}")
         CoroutineScope(Dispatchers.IO).launch {

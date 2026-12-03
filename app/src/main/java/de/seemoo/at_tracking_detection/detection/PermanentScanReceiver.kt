@@ -36,6 +36,7 @@ class PermanentScanReceiver : BroadcastReceiver() {
         // Check for scan error
         val errorCode = intent.getIntExtra(BluetoothLeScanner.EXTRA_ERROR_CODE, 0)
         if (errorCode != 0) {
+            PermanentBluetoothScanner.scanFailed()
             BLELogger.e("PendingIntent BLE scan error: $errorCode")
             if (errorCode == 2 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 SharedPrefs.showSamsungAndroid15BugNotification = true

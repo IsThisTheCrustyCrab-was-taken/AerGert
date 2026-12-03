@@ -233,6 +233,7 @@ class TrackingViewModel @Inject constructor(
     }
 
     private fun isElementHighRisk(dev: BaseDevice?, latestConnectionState: ConnectionState?): Boolean {
+        if (!de.seemoo.at_tracking_detection.detection.PhantomTracker.allowsTrackingWarning(dev?.address)) return false
         val isUnsafeConnectionState = latestConnectionState != null && latestConnectionState in DeviceManager.unsafeConnectionState
         val deviceIsIgnored = dev?.ignore == true
         val deviceIsSafeTracker = dev?.safeTracker == true

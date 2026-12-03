@@ -81,6 +81,9 @@ class ATTrackingDetectionApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var bluetoothEventManager: BluetoothEventManager
 
+    @Inject
+    lateinit var phantomTracker: de.seemoo.at_tracking_detection.detection.PhantomTracker
+
     private val activityLifecycleCallbacks = ATTDLifecycleCallbacks()
 
     override val workManagerConfiguration: Configuration
@@ -158,8 +161,13 @@ class ATTrackingDetectionApplication : Application(), Configuration.Provider {
 
         registerBroadcastReceiver()
 
+        val previousExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            Timber.e(throwable, "Uncaught exception on thread ${thread.name}")
+            try {
+                Timber.e(throwable, "Uncaught exception on thread ${thread.name}")
+            } finally {
+                previousExceptionHandler?.uncaughtException(thread, throwable)
+            }
         }
 
         // Initiate the permanent background scan
