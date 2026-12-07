@@ -1,5 +1,6 @@
 package de.seemoo.at_tracking_detection.util
 
+import android.Manifest
 import android.app.Activity
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
@@ -7,7 +8,6 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
@@ -41,6 +41,15 @@ object AppUsageTracker {
     private const val MAX_SAVED_SESSIONS = 5000
     private const val DEFAULT_BACKGROUND_CHECK_INTERVAL_MS = 30_000L // 30 seconds
     private const val LOOKBACK_WINDOW_MS = 24 * 60 * 60 * 1000L // 24 hours
+
+    /**
+     * Home activities that are not real launchers. Settings declares FallbackHome as the
+     * placeholder home shown during boot, so without this exclusion the entire Settings app
+     * would be treated as a launcher and never tracked.
+     */
+    private val PLACEHOLDER_HOME_ACTIVITIES = setOf(
+        "com.android.settings.FallbackHome",
+    )
 
     private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     private val gson: Gson = GsonBuilder().setPrettyPrinting().create()
@@ -104,32 +113,39 @@ object AppUsageTracker {
                 context.packageName
             )
         }
-        return mode == AppOpsManager.MODE_ALLOWED
+        // MODE_DEFAULT means "decide by the permission" (e.g. granted via adb or by some OEMs);
+        // this mirrors how UsageStatsManager itself checks access.
+        return if (mode == AppOpsManager.MODE_DEFAULT) {
+            context.checkCallingOrSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) ==
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            mode == AppOpsManager.MODE_ALLOWED
+        }
     }
 
     /**
-     * Opens the system settings screen where the user can grant "Usage Access".
+     * Opens the system "Usage access" list, where the user selects this app and grants access.
+     *
+     * Deliberately no `package:` URI: on recent Android versions that deep link opens a legacy
+     * screen which only reads and writes the per-package app-op, while the current Settings UI
+     * (and the access check) use the per-UID mode, which takes precedence. If access was revoked
+     * through the current UI, the legacy screen shows the switch as on and toggling it has no
+     * effect, leaving the user locked out. The list always uses the current implementation.
      */
     fun openUsageAccessSettings(context: Context) {
+        val newTask = context !is Activity
         val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                data = Uri.parse("package:${context.packageName}")
-            }
-            if (context !is Activity) {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+            if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            Timber.w(e, "Failed to open package-specific usage access settings, falling back to general list")
-            val fallbackIntent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-                if (context !is Activity) {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
+            Timber.w(e, "Usage access settings not available, falling back to main settings")
+            val fallback = Intent(Settings.ACTION_SETTINGS).apply {
+                if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            context.startActivity(fallbackIntent)
+            context.startActivity(fallback)
         }
     }
 
@@ -429,13 +445,9 @@ object AppUsageTracker {
                     } else if (lastBackgroundTime != null) {
                         if (ev.timestamp - lastBackgroundTime > 2000L) {
                             // Previous session ended and a new session started after a gap
-                            val durationMs = lastBackgroundTime - sessionStart
-                            if (durationMs >= 500L) {
-                                val appName = appNameResolver(pkgName)
-                                completedSessions.add(
-                                    createSession(pkgName, appName, sessionStart, lastBackgroundTime)
-                                )
-                            }
+                            completedSessions.add(
+                                createSession(pkgName, appNameResolver(pkgName), sessionStart, lastBackgroundTime)
+                            )
                             sessionStart = ev.timestamp
                             lastBackgroundTime = null
                         } else {
@@ -453,13 +465,9 @@ object AppUsageTracker {
 
             // Finalize any session that ended with a background event
             if (sessionStart != null && lastBackgroundTime != null && lastBackgroundTime >= sessionStart) {
-                val durationMs = lastBackgroundTime - sessionStart
-                if (durationMs >= 500L) {
-                    val appName = appNameResolver(pkgName)
-                    completedSessions.add(
-                        createSession(pkgName, appName, sessionStart, lastBackgroundTime)
-                    )
-                }
+                completedSessions.add(
+                    createSession(pkgName, appNameResolver(pkgName), sessionStart, lastBackgroundTime)
+                )
             }
         }
 
@@ -523,7 +531,15 @@ object AppUsageTracker {
                 PackageManager.MATCH_DEFAULT_ONLY
             )
         }
-        val launcherPkgs = resolveInfos.mapNotNull { it.activityInfo?.packageName }.toMutableSet()
+        val launcherPkgs = resolveInfos
+            .mapNotNull { it.activityInfo }
+            // Settings registers com.android.settings.FallbackHome as a boot-time placeholder
+            // home activity. Without this filter the whole Settings app counts as a launcher
+            // and every second spent in Settings is silently dropped.
+            .filterNot { it.name in PLACEHOLDER_HOME_ACTIVITIES }
+            .map { it.packageName }
+            .toMutableSet()
+
         // Common known stock/OEM launcher fallbacks
         launcherPkgs.add("com.google.android.apps.nexuslauncher")
         launcherPkgs.add("com.android.launcher3")

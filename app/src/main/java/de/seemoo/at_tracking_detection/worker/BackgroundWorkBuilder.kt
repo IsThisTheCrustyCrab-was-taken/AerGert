@@ -85,6 +85,14 @@ class BackgroundWorkBuilder @Inject constructor() {
             .setBackoffCriteria(BackoffPolicy.LINEAR, WorkerConstants.KIND_DELAY, TimeUnit.MINUTES)
             .build()
 
+    fun buildAppUsageTrackingWorker(): PeriodicWorkRequest =
+        PeriodicWorkRequestBuilder<AppUsageTrackingWorker>(
+            WorkerConstants.APP_USAGE_TRACKING_INTERVAL_MINUTES,
+            TimeUnit.MINUTES
+        ).addTag(WorkerConstants.APP_USAGE_TRACKING_WORKER)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, WorkerConstants.KIND_DELAY, TimeUnit.MINUTES)
+            .build()
+
     private fun buildConstraints(): Constraints =
         Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)

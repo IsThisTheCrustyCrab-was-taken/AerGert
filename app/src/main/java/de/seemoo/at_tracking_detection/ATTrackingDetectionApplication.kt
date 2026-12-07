@@ -168,8 +168,18 @@ class ATTrackingDetectionApplication : Application(), Configuration.Provider {
             PermanentBluetoothScanner.scan()
         }
 
-        // Initiate permanent app tracking in the background
+        // Initiate permanent app tracking in the background (near-live while the process is alive)
         AppUsageTracker.startPermanentAppTracking(this)
+
+        // Periodic safety net for app usage tracking: unlike the loop above, it survives
+        // process death and reboots
+        GlobalScope.launch(Dispatchers.Default) {
+            try {
+                backgroundWorkScheduler.scheduleAppUsageTracking()
+            } catch (t: Throwable) {
+                Timber.w(t, "Failed scheduling app usage tracking on startup")
+            }
+        }
 
         // Schedule periodic device cleanup independent of tracking detection
         GlobalScope.launch(Dispatchers.Default) {
@@ -251,11 +261,16 @@ class ATTrackingDetectionApplication : Application(), Configuration.Provider {
         return true
     }
 
-    fun startOnboarding() =
+    /**
+     * Starts the full onboarding, or only the slide for [permission] if given
+     * (e.g. [OnboardingActivity.PERMISSION_USAGE_ACCESS]).
+     */
+    fun startOnboarding(permission: String? = null) =
         startActivity(Intent(applicationContext, OnboardingActivity::class.java)
                     .apply {
             action = "de.seemoo.at_tracking_detection.START_ONBOARDING"
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            permission?.let { putExtra("permission", it) }
             }
         )
 

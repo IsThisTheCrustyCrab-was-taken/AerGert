@@ -13,5 +13,8 @@ object WorkerConstants {
     const val DEVICE_CLEANUP_WORKER = "DeviceCleanupWorker"
     const val DEVICE_CLEANUP_WORKER_NOW = "DeviceCleanupWorker_NOW"
     const val DEVICE_CLEANUP_INTERVAL_HOURS = 6L
+    const val APP_USAGE_TRACKING_WORKER = "AppUsageTrackingWorker"
+    // WorkManager's minimum periodic interval
+    const val APP_USAGE_TRACKING_INTERVAL_MINUTES = 15L
     const val KIND_DELAY = 1L
 }

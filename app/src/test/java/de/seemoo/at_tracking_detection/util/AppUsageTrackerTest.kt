@@ -79,8 +79,8 @@ class AppUsageTrackerTest {
     }
 
     @Test
-    fun testVeryShortSessionFiltered() {
-        // Duration < 500ms should be ignored as noise
+    fun testVeryShortSessionRecorded() {
+        // Even sub-second sessions are recorded; there is no minimum duration
         val rawEvents = listOf(
             AppUsageTracker.RawEvent("com.example.app", isForeground = true, timestamp = 10_000L),
             AppUsageTracker.RawEvent("com.example.app", isForeground = false, timestamp = 10_200L) // 200ms
@@ -88,6 +88,8 @@ class AppUsageTrackerTest {
 
         val sessions = AppUsageTracker.processRawEvents(rawEvents) { "Example App" }
 
-        assertEquals(0, sessions.size)
+        assertEquals(1, sessions.size)
+        assertEquals(200L, sessions[0].durationMs)
+        assertEquals("200ms", sessions[0].formattedDuration)
     }
 }

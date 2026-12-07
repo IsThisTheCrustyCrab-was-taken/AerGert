@@ -1,0 +1,48 @@
+package de.seemoo.at_tracking_detection.worker
+
+import android.content.Context
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import de.seemoo.at_tracking_detection.util.AppUsageTracker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * Periodically records completed app usage sessions.
+ *
+ * The in-process loop in [AppUsageTracker.startPermanentAppTracking] dies with the app process,
+ * so this worker is the safety net: WorkManager keeps it scheduled across process death and
+ * reboots. Usage events are queried retrospectively, so each run catches up on everything since
+ * the last recorded check.
+ */
+@HiltWorker
+class AppUsageTrackingWorker @AssistedInject constructor(
+    @Assisted appContext: Context,
+    @Assisted workerParams: WorkerParameters,
+) : CoroutineWorker(appContext, workerParams) {
+
+    override suspend fun doWork(): Result {
+        if (!AppUsageTracker.hasUsageStatsPermission(applicationContext)) {
+            Timber.d("Usage access not granted; skipping periodic app usage check")
+            return Result.success()
+        }
+
+        return try {
+            val sessions = withContext(Dispatchers.IO) {
+                AppUsageTracker.checkAndRecordNewAppUsage(applicationContext)
+            }
+            Timber.d("Periodic app usage check finished: ${sessions.size} new session(s)")
+            Result.success()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Periodic app usage check failed")
+            Result.retry()
+        }
+    }
+}
