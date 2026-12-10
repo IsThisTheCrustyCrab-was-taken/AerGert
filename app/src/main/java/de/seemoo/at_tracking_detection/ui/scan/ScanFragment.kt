@@ -27,10 +27,7 @@ import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.R
-import de.seemoo.at_tracking_detection.database.models.Scan
-import de.seemoo.at_tracking_detection.database.repository.ScanRepository
 import de.seemoo.at_tracking_detection.databinding.FragmentScanBinding
-import de.seemoo.at_tracking_detection.detection.BackgroundBluetoothScanner.getScanMode
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.util.ble.BLEScanner
 import de.seemoo.at_tracking_detection.util.ble.DeviceSubTypeDetector
@@ -38,8 +35,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 import java.util.concurrent.ConcurrentHashMap
 
 @AndroidEntryPoint
@@ -48,10 +43,7 @@ class ScanFragment : Fragment() {
     private val bluetoothDeviceAdapterHighRisk = BluetoothDeviceAdapter()
     private val bluetoothDeviceAdapterLowRisk = BluetoothDeviceAdapter()
     private val separatorAdapter = ScanSeparatorAdapter()
-    private val scanRepository: ScanRepository
-        get() = ATTrackingDetectionApplication.getCurrentApp()?.scanRepository
-            ?: error("ATTrackingDetectionApplication not initialized")
-    private var scanId: Long = 0
+    private var manualScan: BLEScanner.ManualScan? = null
     private var hasActiveScan = false
 
     // Automatic Detection of Devices / Subdevices through connection
@@ -195,7 +187,9 @@ class ScanFragment : Fragment() {
     }
 
     private fun readyToScan(): Boolean {
-        return scanViewModel.canScan.value == true
+        // Derived LiveData can still be inactive before the first bound frame.
+        return scanViewModel.bluetoothEnabled.value == true &&
+                scanViewModel.locationEnabled.value == true
     }
 
     private val scanCallback = object : ScanCallback() {
@@ -251,43 +245,27 @@ class ScanFragment : Fragment() {
 
         scanViewModel.scanFinished.value = false
 
+        val activeScan = manualScan
         Handler(Looper.getMainLooper()).postDelayed({
-            if (scanViewModel.isListEmpty.value == true) {
+            val empty = scanViewModel.bluetoothDeviceListHighRisk.value.isNullOrEmpty() &&
+                    scanViewModel.bluetoothDeviceListLowRisk.value.isNullOrEmpty()
+            if (manualScan === activeScan && empty) {
                 stopBluetoothScan()
             }
         }, SCAN_DURATION)
     }
 
     private fun createNewScanRecord() {
-        lifecycleScope.launch {
-            val scanMode = getScanMode()
-            scanId = scanRepository.insert(
-                Scan(
-                    startDate = LocalDateTime.now(),
-                    isManual = true,
-                    scanMode = scanMode
-                )
-            )
-        }
+        manualScan = BLEScanner.beginManualScan()
     }
 
     private fun stopBluetoothScan() {
         BLEScanner.unregisterCallback(scanCallback)
 
-        lifecycleScope.launch {
-            val scan = scanRepository.scanWithId(scanId.toInt())
-            if (scan != null) {
-                val now = LocalDateTime.now()
-                val deviceCount = (scanViewModel.bluetoothDeviceListHighRisk.value?.size ?: 0) +
-                        (scanViewModel.bluetoothDeviceListLowRisk.value?.size ?: 0)
-                scan.apply {
-                    endDate = now
-                    duration = ChronoUnit.SECONDS.between(startDate, now).toInt()
-                    noDevicesFound = deviceCount
-                }
-                scanRepository.update(scan)
-            }
-        }
+        val deviceCount = (scanViewModel.bluetoothDeviceListHighRisk.value?.size ?: 0) +
+                (scanViewModel.bluetoothDeviceListLowRisk.value?.size ?: 0)
+        manualScan?.complete(deviceCount)
+        manualScan = null
 
         scanViewModel.scanFinished.value = true
         hasActiveScan = false

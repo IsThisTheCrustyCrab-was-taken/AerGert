@@ -17,6 +17,9 @@ import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
@@ -266,7 +269,9 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         } catch (e: Exception) {
             Timber.e(e, "Error starting Bluetooth scan")
         }
-        backgroundWorkScheduler.scheduleImmediateBackgroundScan()
+        lifecycleScope.launch(Dispatchers.IO) {
+            backgroundWorkScheduler.scheduleImmediateBackgroundScan()
+        }
     }
 
     override fun onPause() {
@@ -284,7 +289,9 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         if (app.showOnboarding() or !app.hasPermissions()) {
             app.startOnboarding()
         } else {
-            backgroundWorkScheduler.launch()
+            lifecycleScope.launch(Dispatchers.IO) {
+                backgroundWorkScheduler.launch()
+            }
         }
     }
 
