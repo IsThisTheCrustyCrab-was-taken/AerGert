@@ -19,6 +19,8 @@ import androidx.work.Configuration
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
 import dagger.hilt.android.HiltAndroidApp
+import de.seemoo.at_tracking_detection.capture.deploy.DeployConfigStore
+import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadConfig
 import de.seemoo.at_tracking_detection.database.repository.BeaconRepository
 import de.seemoo.at_tracking_detection.database.repository.DeviceRepository
 import de.seemoo.at_tracking_detection.database.repository.LocationRepository
@@ -116,6 +118,21 @@ class ATTrackingDetectionApplication : Application(), Configuration.Provider {
 
             Timber.plant(t)
             Timber.v("File tree planted")
+        }
+
+        // Debug builds: capture settings fixed before deployment (capture_deploy.properties at build
+        // time, or written per phone by scripts/provision_capture.sh). Must run before any activity
+        // starts, so a preconfigured phone skips onboarding and starts capturing on first launch.
+        val deployConfig = DeployConfigStore.load(this)
+        if (DeployConfigStore.applyOnce(deployConfig) && CaptureUploadConfig.isActive) {
+            // Catch up on sessions processed before the upload was configured
+            GlobalScope.launch(Dispatchers.Default) {
+                try {
+                    backgroundWorkScheduler.scheduleCaptureUpload(anyNetwork = false)
+                } catch (t: Throwable) {
+                    Timber.w(t, "Failed scheduling capture upload on startup")
+                }
+            }
         }
 
         DynamicColors.applyToActivitiesIfAvailable(

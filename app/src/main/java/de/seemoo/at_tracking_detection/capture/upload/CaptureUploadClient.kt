@@ -1,0 +1,105 @@
+package de.seemoo.at_tracking_detection.capture.upload
+
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/** What happened to one request, mapped to the retry rules of `docs/capture-upload-api.yaml`. */
+sealed interface UploadOutcome {
+    val message: String
+
+    /** Any 2xx. */
+    data class Success(val code: Int) : UploadOutcome {
+        override val message get() = "HTTP $code"
+    }
+
+    /** 401/403: wrong token, stop the run. */
+    data class Unauthorized(val code: Int) : UploadOutcome {
+        override val message get() = "HTTP $code (check CAPTURE_UPLOAD_TOKEN in capture_deploy.properties)"
+    }
+
+    /** CAPTURE_UPLOAD_URL is not a valid http(s) URL: stop the run. */
+    data class Misconfigured(override val message: String) : UploadOutcome
+
+    /** Network error, 408, 429 or 5xx: try again later. */
+    data class Retry(override val message: String) : UploadOutcome
+
+    /** Any other status: the server does not want this body; skip it until the next run. */
+    data class Rejected(val code: Int, val body: String) : UploadOutcome {
+        override val message get() = "HTTP $code $body".trim()
+    }
+}
+
+/**
+ * Minimal blocking HTTP client for the debug upload server. Call from a background thread.
+ * Neither the token nor request bodies are ever logged.
+ */
+class CaptureUploadClient(
+    baseUrl: String,
+    private val token: String,
+    private val http: OkHttpClient = defaultClient,
+) {
+    private val base: HttpUrl? = baseUrl.toHttpUrlOrNull()
+
+    fun health(): UploadOutcome = execute(
+        url("v1/health")?.let { Request.Builder().url(it).get() }
+    )
+
+    fun putSession(deviceId: String, sessionId: Long, body: File, sha256Hex: String): UploadOutcome = execute(
+        url("v1/devices/$deviceId/sessions/$sessionId")?.let { Request.Builder().url(it) }
+            ?.header("Content-Encoding", "gzip")
+            ?.header("X-Capture-Format-Version", CaptureUploadConfig.FORMAT_VERSION.toString())
+            ?.header("X-Content-SHA256", sha256Hex)
+            ?.put(body.asRequestBody(NDJSON))
+    )
+
+    private fun url(path: String): HttpUrl? = base?.newBuilder()?.addPathSegments(path)?.build()
+
+    private fun execute(request: Request.Builder?): UploadOutcome = if (request == null) {
+        UploadOutcome.Misconfigured("Invalid CAPTURE_UPLOAD_URL")
+    } else try {
+        http.newCall(request.header("Authorization", "Bearer $token").build()).execute().use { response ->
+            val code = response.code
+            when {
+                response.isSuccessful -> UploadOutcome.Success(code)
+                code == 401 || code == 403 -> UploadOutcome.Unauthorized(code)
+                code == 408 || code == 429 || code >= 500 -> UploadOutcome.Retry("HTTP $code")
+                else -> UploadOutcome.Rejected(code, response.body.string().take(200))
+            }
+        }
+    } catch (e: IOException) {
+        UploadOutcome.Retry(e.message ?: e.javaClass.simpleName)
+    }
+
+    companion object {
+        private val NDJSON = "application/x-ndjson".toMediaType()
+
+        private val defaultClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .writeTimeout(5, TimeUnit.MINUTES)
+                .readTimeout(2, TimeUnit.MINUTES)
+                .build()
+        }
+
+        /** [defaultClient] plus the extra CA from the deploy config, if one was set at build time. */
+        private val configuredClient: OkHttpClient by lazy {
+            val pem = CaptureUploadConfig.caCertPem
+            if (pem.isBlank()) {
+                defaultClient
+            } else {
+                val trust = ExtraCaTrust(pem)
+                defaultClient.newBuilder().sslSocketFactory(trust.sslContext.socketFactory, trust.trustManager).build()
+            }
+        }
+
+        /** Client for the server, token and CA of [CaptureUploadConfig]. */
+        fun fromConfig() = CaptureUploadClient(CaptureUploadConfig.baseUrl, CaptureUploadConfig.token, configuredClient)
+    }
+}

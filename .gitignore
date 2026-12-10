@@ -255,3 +255,6 @@ fastlane/test_output
 fastlane/FastlaneRunner
 
 # End of https://www.toptal.com/developers/gitignore/api/fastlane
+
+# Capture deploy config (upload server credentials)
+/capture_deploy.properties

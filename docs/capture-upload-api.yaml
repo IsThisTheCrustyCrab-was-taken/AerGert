@@ -1,0 +1,273 @@
+openapi: 3.1.0
+info:
+  title: Capture mode debug upload
+  version: "1"
+  description: |
+    Receives raw capture-mode recordings from **debug builds** of the app, for offline
+    algorithm work on real data (see `docs/capture-evaluation.md`).
+
+    ## Client behaviour (what the app does)
+
+    - Only debug builds upload, and only when `CAPTURE_UPLOAD_URL` is set: at build time in
+      `capture_deploy.properties`, or per phone by `scripts/provision_capture.sh`
+      (see `docs/capture-deploy.md`). There is no switch in the app; `CAPTURE_UPLOAD_ENABLED=false`
+      turns it off.
+    - One request per **closed and processed** session. Sessions are uploaded automatically on
+      an unmetered network (home Wi-Fi) after processing; *Upload now* on the debug screen uploads
+      on any network.
+    - The upload is a full replace, so retries are safe: the same `deviceId` + `sessionId`
+      always means the same recording. The app marks a session as uploaded after any `2xx`.
+    - While upload is on, raw data of a session is not deleted by the 48 h retention before it
+      was uploaded. The 500 MB storage cap still applies (uploaded sessions are evicted first).
+    - Retry policy: `408`, `429`, `5xx` and network errors are retried later with backoff.
+      `401`/`403` stop the run (wrong token). Other `4xx` skip that session until the next run.
+
+    ## Identity and privacy
+
+    - `deviceId` is a random UUID created once per app installation, not a hardware ID.
+    - `sessionId` is the local database ID of the session; unique per `deviceId`.
+    - Bluetooth addresses and payloads are salted SHA-256 hashes (16 hex chars). The salt changes
+      every session and is **not** uploaded, so hashes can be linked within one session only.
+    - `rawAdvertisement` contains the full, unhashed advertisement bytes (debug builds always
+      record it). It can contain stable identifiers of bystanders' devices, and the location track
+      is the recorder's exact route. Keep the server private.
+
+    ## Body format
+
+    Gzip-compressed [NDJSON](https://github.com/ndjson/ndjson-spec): one JSON object per line,
+    each with a `type`. Lines appear in this order:
+
+    1. exactly one `header` (see `HeaderRecord`)
+    2. exactly one `session` (`SessionRecord`)
+    3. zero or more `location` (`LocationRecord`), sorted by time
+    4. zero or more `finding` (`FindingRecord`), the on-device result for comparison
+    5. zero or more `sample` (`SampleRecord`), in insertion order (roughly by time; sort yourself)
+    6. exactly one `end` (`EndRecord`) with the record counts
+
+    A body without the `end` line, or whose counts don't match, is incomplete and should be
+    rejected with `400`. Unknown fields must be ignored (new fields may be added within a
+    format version); a breaking change increases `formatVersion`.
+
+    Minimal server: verify the token, write the body to
+    `<storage>/<deviceId>/<sessionId>.ndjson.gz`, answer `201`. Example request:
+
+    ```bash
+    curl -X PUT "$URL/v1/devices/$DEVICE/sessions/12" \
+      -H "Authorization: Bearer $TOKEN" \
+      -H "Content-Type: application/x-ndjson" -H "Content-Encoding: gzip" \
+      -H "X-Capture-Format-Version: 1" -H "X-Content-SHA256: $(shasum -a 256 s12.ndjson.gz | cut -c1-64)" \
+      --data-binary @s12.ndjson.gz
+    ```
+
+servers:
+  - url: https://capture.home.example/
+    description: |
+      Your server. The app appends `v1/...` to `CAPTURE_UPLOAD_URL`, which must end with `/`.
+      Use HTTPS: the app blocks cleartext HTTP. Debug builds also trust user-installed CA
+      certificates, so a self-signed or local CA certificate works once installed on the phone.
+
+security:
+  - bearerToken: []
+
+paths:
+  /v1/health:
+    get:
+      operationId: health
+      summary: Check reachability and the token
+      description: Used by *Test server* on the debug screen. Must require the token, so the button also proves it is correct.
+      responses:
+        "200":
+          description: Server is up and the token is valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /v1/devices/{deviceId}/sessions/{sessionId}:
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: sessionId
+        in: path
+        required: true
+        schema: { type: integer, format: int64, minimum: 1 }
+    put:
+      operationId: putSession
+      summary: Upload (or replace) one recorded session
+      parameters:
+        - name: Content-Encoding
+          in: header
+          required: true
+          schema: { type: string, const: gzip }
+        - name: X-Capture-Format-Version
+          in: header
+          required: true
+          description: Same as `formatVersion` in the header record. Reject versions you don't understand with `400`.
+          schema: { type: integer, const: 1 }
+        - name: X-Content-SHA256
+          in: header
+          required: true
+          description: Lower-case hex SHA-256 of the request body **as sent** (the compressed bytes). Optional for the server to check; a mismatch should be `400`.
+          schema: { type: string, pattern: "^[0-9a-f]{64}$" }
+      requestBody:
+        required: true
+        description: Gzip-compressed NDJSON, see the description at the top. Typical size is a few MB per hour of recording; a session is at most about 100 MB uncompressed.
+        content:
+          application/x-ndjson:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/HeaderRecord"
+                - $ref: "#/components/schemas/SessionRecord"
+                - $ref: "#/components/schemas/LocationRecord"
+                - $ref: "#/components/schemas/FindingRecord"
+                - $ref: "#/components/schemas/SampleRecord"
+                - $ref: "#/components/schemas/EndRecord"
+              discriminator:
+                propertyName: type
+      responses:
+        "201": { description: Stored for the first time. }
+        "200": { description: Replaced an earlier upload of the same session. }
+        "400": { description: "Malformed, incomplete (no `end` line / wrong counts), checksum mismatch or unknown format version. Not retried until the next run." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413": { description: Body too large for the server. Not retried until the next run. }
+        "5XX": { description: Server error; the app retries later. }
+
+components:
+  securitySchemes:
+    bearerToken:
+      type: http
+      scheme: bearer
+      description: The static `CAPTURE_UPLOAD_TOKEN` from `capture_deploy.properties`.
+
+  responses:
+    Unauthorized:
+      description: Missing or wrong token. The app stops the current upload run.
+
+  schemas:
+    HeaderRecord:
+      type: object
+      required: [type, formatVersion, deviceId, createdAt, app, phone, filterSet, processingParams]
+      properties:
+        type: { const: header }
+        formatVersion: { type: integer, const: 1 }
+        deviceId: { type: string, format: uuid }
+        deviceLabel:
+          type: [string, "null"]
+          description: |
+            Phone name from the deploy config (`CAPTURE_DEVICE_LABEL`), e.g. `pixel-7-a1b2`.
+            Without one, current app versions send the `deviceId` here. For grouping only: a
+            configured label is not unique per installation, so always key storage by
+            `deviceId` + `sessionId`.
+        createdAt: { type: integer, format: int64, description: When this body was written (epoch ms). }
+        app:
+          type: object
+          properties:
+            applicationId: { type: string, examples: [de.seemoo.at_tracking_detection.debug] }
+            versionName: { type: string }
+            versionCode: { type: integer }
+            buildType: { type: string, examples: [debug] }
+        phone:
+          type: object
+          description: The recording phone.
+          properties:
+            manufacturer: { type: string }
+            model: { type: string }
+            androidSdk: { type: integer }
+        filterSet:
+          type: object
+          properties:
+            version: { type: integer, description: "`CaptureFilters.VERSION`" }
+            labels: { type: array, items: { type: string }, description: All filter labels of that version, in order. }
+        processingParams:
+          type: object
+          description: "`ProcessingParams` the on-device findings were computed with (field names as in the Kotlin class)."
+          additionalProperties: true
+
+    SessionRecord:
+      type: object
+      description: "The `capture_session` row, without the salt. Times are epoch ms."
+      required: [type, sessionId, startedAt, endedAt, isCensus, filterSetVersion]
+      properties:
+        type: { const: session }
+        sessionId: { type: integer, format: int64 }
+        startedAt: { type: integer, format: int64 }
+        endedAt: { type: integer, format: int64 }
+        endReason: { type: [string, "null"], enum: [DURATION, DISTANCE, SIZE, STOPPED, null] }
+        isCensus: { type: boolean, description: Recorded without scan filters. }
+        filterSetVersion: { type: integer }
+        distanceMeters: { type: number }
+        sampleCount: { type: integer, format: int64 }
+        bytesWritten: { type: integer, format: int64 }
+        scanFailures: { type: array, items: { type: integer }, description: "`onScanFailed` error codes during the session." }
+        batteryStart: { type: [integer, "null"] }
+        batteryEnd: { type: [integer, "null"] }
+        processedAt: { type: [integer, "null"], format: int64 }
+        findingCount: { type: [integer, "null"] }
+
+    LocationRecord:
+      type: object
+      description: One accepted location fix of the recorder (accuracy ≤ 50 m).
+      required: [type, timestampMillis, latitude, longitude, accuracyMeters]
+      properties:
+        type: { const: location }
+        timestampMillis: { type: integer, format: int64 }
+        latitude: { type: number }
+        longitude: { type: number }
+        accuracyMeters: { type: number }
+        speedMetersPerSecond: { type: [number, "null"] }
+
+    FindingRecord:
+      type: object
+      description: A chain the on-device processor flagged as moving with the user.
+      required: [type, addressHashes, deviceClass, firstSeen, lastSeen]
+      properties:
+        type: { const: finding }
+        addressHashes: { type: array, items: { type: string }, description: Linked addresses in order. }
+        deviceClass: { type: string, description: "`companyId|serviceUuids|payloadType`" }
+        firstSeen: { type: integer, format: int64 }
+        lastSeen: { type: integer, format: int64 }
+        distanceMeters: { type: number }
+        presenceRatio: { type: number }
+        linkedRotations: { type: integer }
+        ambiguousLinks: { type: integer }
+        meanRssi: { type: number }
+
+    SampleRecord:
+      type: object
+      description: One received advertisement, at most one per address and second.
+      required: [type, id, timestampMillis, addressHash, rssi]
+      properties:
+        type: { const: sample }
+        id: { type: integer, format: int64, description: Local row ID; increases with insertion. }
+        timestampMillis: { type: integer, format: int64 }
+        addressHash: { type: string, pattern: "^[0-9a-f]{16}$" }
+        rssi: { type: integer, description: dBm }
+        txPower: { type: [integer, "null"], description: dBm; null if the advertisement has none. }
+        isConnectable: { type: boolean }
+        isBonded: { type: boolean, description: Address of a device paired with the recorder. }
+        matchedFilters: { type: array, items: { type: string }, description: Labels of all capture filters that match; empty in census sessions for uncovered devices. }
+        companyId: { type: [integer, "null"], description: Bluetooth SIG company ID of the manufacturer data. }
+        serviceUuids: { type: array, items: { type: string }, description: "16-bit UUIDs upper-case (`FEF3`), others as full lower-case UUID." }
+        payloadType: { type: [integer, "null"], description: "First byte of the main payload (Apple: Continuity type)." }
+        payloadLength: { type: integer }
+        payloadHash: { type: string }
+        rawAdvertisement: { type: [string, "null"], contentEncoding: base64, description: Full advertisement bytes (AD structures). }
+
+    EndRecord:
+      type: object
+      required: [type, counts]
+      properties:
+        type: { const: end }
+        counts:
+          type: object
+          required: [location, finding, sample]
+          properties:
+            location: { type: integer }
+            finding: { type: integer }
+            sample: { type: integer }

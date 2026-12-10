@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.detection.PermanentBluetoothScanner
 import de.seemoo.at_tracking_detection.detection.ScanBluetoothWorker
+import de.seemoo.at_tracking_detection.capture.CaptureService
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -72,6 +73,15 @@ class ScheduleWorkersReceiver: BroadcastReceiver() {
                     // Only (re)schedule alarms on boot/package replace. Avoid WorkManager initialization here.
                     BackgroundWorkScheduler.scheduleScanWithAlarm()
                     BackgroundWorkScheduler.scheduleAlarmWakeupIfScansFail()
+                    // Resume capture mode after a reboot or app update. These two broadcasts are
+                    // allowed to start a foreground service from the background.
+                    if (SharedPrefs.captureModeEnabled) {
+                        try {
+                            CaptureService.start(app)
+                        } catch (t: Throwable) {
+                            Timber.w(t, "Failed to resume capture mode after $action")
+                        }
+                    }
                 }
 
                 else -> Timber.w("Unhandled broadcast action: $action")

@@ -8,6 +8,8 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequest
 import androidx.work.PeriodicWorkRequestBuilder
+import de.seemoo.at_tracking_detection.capture.processing.ProcessCaptureWorker
+import de.seemoo.at_tracking_detection.capture.upload.UploadCaptureWorker
 import de.seemoo.at_tracking_detection.detection.ScanBluetoothWorker
 import de.seemoo.at_tracking_detection.detection.TrackingDetectorWorker
 import de.seemoo.at_tracking_detection.notifications.worker.FalseAlarmWorker
@@ -83,6 +85,25 @@ class BackgroundWorkBuilder @Inject constructor() {
         OneTimeWorkRequestBuilder<DeviceCleanupWorker>()
             .addTag(WorkerConstants.DEVICE_CLEANUP_WORKER_NOW)
             .setBackoffCriteria(BackoffPolicy.LINEAR, WorkerConstants.KIND_DELAY, TimeUnit.MINUTES)
+            .build()
+
+    fun buildCaptureProcessingWorker(sessionId: Long): OneTimeWorkRequest =
+        OneTimeWorkRequestBuilder<ProcessCaptureWorker>()
+            .addTag(WorkerConstants.CAPTURE_PROCESSING_WORKER + sessionId)
+            .setInputData(Data.Builder().putLong(ProcessCaptureWorker.KEY_SESSION_ID, sessionId).build())
+            .setBackoffCriteria(BackoffPolicy.LINEAR, WorkerConstants.KIND_DELAY, TimeUnit.MINUTES)
+            .build()
+
+    /** @param anyNetwork false: wait for an unmetered network (home Wi-Fi). */
+    fun buildCaptureUploadWorker(anyNetwork: Boolean): OneTimeWorkRequest =
+        OneTimeWorkRequestBuilder<UploadCaptureWorker>()
+            .addTag(WorkerConstants.CAPTURE_UPLOAD_WORKER)
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(if (anyNetwork) NetworkType.CONNECTED else NetworkType.UNMETERED)
+                    .build()
+            )
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkerConstants.KIND_DELAY, TimeUnit.MINUTES)
             .build()
 
     private fun buildConstraints(): Constraints =

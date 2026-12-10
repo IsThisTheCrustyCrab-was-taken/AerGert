@@ -12,6 +12,9 @@ object WorkerConstants {
     const val FALSE_ALARM_WORKER = "FalseAlarmWorker"
     const val DEVICE_CLEANUP_WORKER = "DeviceCleanupWorker"
     const val DEVICE_CLEANUP_WORKER_NOW = "DeviceCleanupWorker_NOW"
+    /** Prefix; the session id is appended so every session gets its own unique work. */
+    const val CAPTURE_PROCESSING_WORKER = "CaptureProcessing_"
+    const val CAPTURE_UPLOAD_WORKER = "CaptureUpload"
     const val DEVICE_CLEANUP_INTERVAL_HOURS = 6L
     const val KIND_DELAY = 1L
 }

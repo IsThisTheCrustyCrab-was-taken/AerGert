@@ -165,6 +165,16 @@ class NotificationService @Inject constructor(
             .build()
 
         notificationManagerCompat.createNotificationChannel(infoChannel)
+
+        // Register the capture mode channel (ongoing "recording" notification)
+        val captureChannel = NotificationChannelCompat.Builder(
+            NotificationConstants.CAPTURE_CHANNEL_ID,
+            NotificationManagerCompat.IMPORTANCE_LOW
+        )
+            .setName(NotificationConstants.NOTIFICATION_CHANNEL_CAPTURE)
+            .build()
+
+        notificationManagerCompat.createNotificationChannel(captureChannel)
     }
 
     companion object {

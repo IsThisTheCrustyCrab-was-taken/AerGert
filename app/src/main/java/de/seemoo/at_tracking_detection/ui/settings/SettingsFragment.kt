@@ -17,6 +17,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.BuildConfig
 import de.seemoo.at_tracking_detection.R
+import de.seemoo.at_tracking_detection.capture.CaptureService
 import de.seemoo.at_tracking_detection.detection.PermanentBluetoothScanner
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.util.Utility
@@ -216,6 +217,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
                         ATTrackingDetectionApplication.getCurrentActivity()?.recreate()
                     }
                 }
+                "capture_mode" -> {
+                    if (SharedPrefs.captureModeEnabled) {
+                        Timber.d("Enabled capture mode!")
+                        CaptureService.start(requireContext())
+                    } else {
+                        Timber.d("Disabled capture mode!")
+                        CaptureService.stop(requireContext())
+                    }
+                }
                 "use_permanent_bluetooth_scanner" -> {
                     if (SharedPrefs.usePermanentBluetoothScanner) {
                         Timber.d("Enabled permanent bluetooth scanner!")
@@ -247,6 +257,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             Timber.d("Enabled advanced mode!")
             findPreference<SwitchPreferenceCompat>("use_location")?.isVisible = true
             findPreference<SwitchPreferenceCompat>("use_permanent_bluetooth_scanner")?.isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            findPreference<SwitchPreferenceCompat>("capture_mode")?.isVisible = true
             findPreference<SwitchPreferenceCompat>("use_low_power_ble")?.isVisible = true
             findPreference<SwitchPreferenceCompat>("notification_priority_high")?.isVisible = true
             findPreference<SwitchPreferenceCompat>("show_onboarding")?.isVisible = true
@@ -258,6 +269,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             Timber.d("Disabled advanced mode!")
             findPreference<SwitchPreferenceCompat>("use_location")?.isVisible = false
             findPreference<SwitchPreferenceCompat>("use_permanent_bluetooth_scanner")?.isVisible = false
+            findPreference<SwitchPreferenceCompat>("capture_mode")?.isVisible = SharedPrefs.captureModeEnabled
             findPreference<SwitchPreferenceCompat>("use_low_power_ble")?.isVisible = false
             findPreference<SwitchPreferenceCompat>("notification_priority_high")?.isVisible = false
             findPreference<SwitchPreferenceCompat>("show_onboarding")?.isVisible = false

@@ -27,6 +27,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.BuildConfig
 import de.seemoo.at_tracking_detection.R
+import de.seemoo.at_tracking_detection.capture.CaptureService
 import de.seemoo.at_tracking_detection.util.MapUtils
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.util.ble.BLEScanner
@@ -47,6 +48,9 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
 
     private var floatingNavHeight = 0
     private lateinit var navView: BottomNavigationView
+
+    /** Asks for what capture mode needs beyond the base permissions; registers its launchers now. */
+    private val capturePermissions = CapturePermissionRequester(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Timber.d("MainActivity onCreate called")
@@ -285,6 +289,14 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
             app.startOnboarding()
         } else {
             backgroundWorkScheduler.launch()
+            // Capture mode is on (e.g. switched on by the deploy config) but not running: start it
+            // now, while we are in the foreground. Does nothing if it is already running.
+            if (SharedPrefs.captureModeEnabled) {
+                CaptureService.start(this)
+                // Without the provisioning script nobody granted background location, notifications
+                // or the battery exemption: ask for the missing ones (once per process).
+                capturePermissions.requestMissing()
+            }
         }
     }
 

@@ -340,6 +340,42 @@ object SharedPrefs {
             sharedPreferences.edit { putBoolean("use_permanent_bluetooth_scanner", value) }
         }
 
+    /** Capture mode (see capture/CaptureService.kt) is switched on. */
+    var captureModeEnabled: Boolean
+        get() {
+            return sharedPreferences.getBoolean("capture_mode", false)
+        }
+        set(value) {
+            sharedPreferences.edit { putBoolean("capture_mode", value) }
+        }
+
+    /** Fingerprint of the deploy config whose one-time settings were applied (see capture/deploy). */
+    var deployConfigApplied: String
+        get() {
+            return sharedPreferences.getString("deploy_config_applied", "") ?: ""
+        }
+        set(value) {
+            sharedPreferences.edit { putString("deploy_config_applied", value) }
+        }
+
+    /** Random ID of this installation for the debug upload, created on first use. */
+    val captureUploadDeviceId: String
+        get() {
+            sharedPreferences.getString("capture_upload_device_id", null)?.let { return it }
+            val id = java.util.UUID.randomUUID().toString()
+            sharedPreferences.edit { putString("capture_upload_device_id", id) }
+            return id
+        }
+
+    /** Result of the last debug upload run, shown on the capture debug screen. */
+    var captureUploadStatus: String
+        get() {
+            return sharedPreferences.getString("capture_upload_status", "") ?: ""
+        }
+        set(value) {
+            sharedPreferences.edit { putString("capture_upload_status", value) }
+        }
+
     var autoDetectDeviceTypes: Boolean
         get() {
             return sharedPreferences.getBoolean("auto_detect_device_types", true)

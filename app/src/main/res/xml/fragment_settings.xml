@@ -42,6 +42,14 @@
         app:iconTint="?attr/colorPrimary" />
 
     <SwitchPreferenceCompat
+        android:icon="@drawable/ic_baseline_bluetooth_searching"
+        android:key="capture_mode"
+        android:summary="@string/settings_capture_mode_summary"
+        android:title="@string/settings_capture_mode_title"
+        app:defaultValue="false"
+        app:iconTint="?attr/colorPrimary" />
+
+    <SwitchPreferenceCompat
         android:icon="@drawable/ic_baseline_analytics_24"
         android:key="share_data"
         android:summary="@string/settings_share_data_summary"

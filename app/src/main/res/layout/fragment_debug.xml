@@ -65,6 +65,14 @@
                     android:layout_weight="0.48"
                     android:text="Scans" />
 
+                <Button
+                    android:id="@+id/button_debugCapture"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0px"
+                    android:layout_height="match_parent"
+                    android:layout_weight="0.48"
+                    android:text="Capture mode" />
+
             </LinearLayout>
 
             <LinearLayout

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capture mode (research feature, English only for now). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="settings_capture_mode_title">Capture mode</string>
+    <string name="settings_capture_mode_summary">Continuously records nearby phones, wearables and trackers together with your route, and checks regularly whether a device moved with you. Uses a lot of battery and storage (up to 500 MB).</string>
+    <string name="capture_notification_title">Capture mode is recording</string>
+    <string name="capture_notification_census_title">Census is recording (keep the screen on)</string>
+    <string name="capture_notification_text">%1$d min · %2$.1f km · %3$d samples</string>
+    <string name="capture_notification_stop">Stop</string>
+    <string name="capture_findings_title">Capture mode: devices moved with you</string>
+    <string name="capture_findings_text">%1$d device(s) followed you during the last recording. See the capture debug screen for details.</string>
+    <!-- Capture permissions asked at startup (CapturePermissionRequester). PLACEHOLDER texts:
+         replace the *_title/*_message strings with the final justification, see docs/capture-deploy.md. -->
+    <string name="capture_permission_background_location_title">[TODO] Allow location all the time</string>
+    <string name="capture_permission_background_location_message">[TODO justification] Capture mode needs location access \"All the time\" to keep recording your route in the background and after a restart. On the next screen, choose \"Allow all the time\".</string>
+    <string name="capture_permission_continue">Continue</string>
+    <string name="capture_permission_skip">Not now</string>
+</resources>

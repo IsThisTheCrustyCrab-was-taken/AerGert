@@ -177,6 +177,9 @@
         <action
             android:id="@+id/action_navigation_debug_to_debugScansFragment"
             app:destination="@id/debugScansFragment" />
+        <action
+            android:id="@+id/action_navigation_debug_to_captureDebugFragment"
+            app:destination="@id/captureDebugFragment" />
     </fragment>
 
     <!-- Devices List -->
@@ -394,6 +397,12 @@
         android:id="@+id/debugScansFragment"
         android:name="de.seemoo.at_tracking_detection.ui.debug.DebugScansFragment"
         android:label="DebugScansFragment" />
+
+    <fragment
+        android:id="@+id/captureDebugFragment"
+        android:name="de.seemoo.at_tracking_detection.ui.debug.CaptureDebugFragment"
+        android:label="Capture mode"
+        tools:layout="@layout/fragment_capture_debug" />
 
     <!-- All Devices Fragment -->
     <fragment

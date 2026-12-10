@@ -1,0 +1,27 @@
+# Preconfigured capture mode for test phones: fill in, build the debug APK, install, done.
+# Copy to capture_deploy.properties (git-ignored). Only debug builds read it; release builds
+# never upload and never start capture on their own.
+#
+# The one thing an APK cannot preconfigure is runtime permissions. Either install with
+# scripts/provision_capture.sh (no taps on the phone), or install the APK any way and open the app
+# once: it then asks for the permissions it is missing.
+# Guide: docs/capture-deploy.md · Upload API: docs/capture-upload-api.yaml
+#
+# Empty value = not set. The same keys can be overridden per phone, see docs/capture-deploy.md.
+
+# Upload server. Must use HTTPS and end with a slash. The app calls <URL>v1/health and
+# <URL>v1/devices/<deviceId>/sessions/<sessionId>.
+CAPTURE_UPLOAD_URL=https://capture.home.example/
+# Static bearer token the server expects.
+CAPTURE_UPLOAD_TOKEN=change-me
+# Upload processed sessions automatically on unmetered networks. Default: true when a URL is set.
+CAPTURE_UPLOAD_ENABLED=true
+# Optional: PEM file (path relative to the project root) with the CA of a self-signed/home server
+# certificate. Only the upload client trusts it. Checked at build time.
+CAPTURE_UPLOAD_CA_CERT=
+
+# Switch capture mode on at the first app start (and again after each provisioning run).
+# Stopping it by hand on the phone sticks until the phone is provisioned again.
+CAPTURE_AUTOSTART=true
+# Skip the onboarding screens. Missing permissions are still asked for when the app opens.
+CAPTURE_SKIP_ONBOARDING=true

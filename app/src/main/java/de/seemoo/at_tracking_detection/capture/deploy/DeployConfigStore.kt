@@ -1,0 +1,84 @@
+package de.seemoo.at_tracking_detection.capture.deploy
+
+import android.content.Context
+import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
+import de.seemoo.at_tracking_detection.BuildConfig
+import de.seemoo.at_tracking_detection.capture.deploy.DeployConfig.Keys
+import de.seemoo.at_tracking_detection.util.SharedPrefs
+import timber.log.Timber
+import java.io.File
+import java.io.IOException
+import java.util.Properties
+
+/** Loads the [DeployConfig] of this phone and applies its one-time settings. */
+object DeployConfigStore {
+
+    /** Same name as the build-time file; lives in the app's private `files/` directory. */
+    const val DEVICE_FILE_NAME = "capture_deploy.properties"
+
+    @Volatile
+    private var cached: DeployConfig? = null
+
+    /** The configuration loaded at app start (loads it now if [load] was not called yet). */
+    val current: DeployConfig
+        get() = cached ?: load(ATTrackingDetectionApplication.getAppContext())
+
+    /** Reads build-time values and the device file. Release builds always get the empty default. */
+    fun load(context: Context): DeployConfig {
+        val config = if (BuildConfig.DEBUG) {
+            DeployConfig.resolve(buildTimeValues(), readDeviceFile(deviceFile(context)))
+        } else {
+            DeployConfig()
+        }
+        config.warnings.forEach { Timber.w("Deploy config: $it") }
+        Timber.i(
+            "Deploy config: upload=${config.uploadEnabled} (${config.uploadUrl.ifEmpty { "no server" }}), " +
+                "autostart=${config.captureAutoStart}, skipOnboarding=${config.skipOnboarding}, " +
+                "label=${config.deviceLabel.ifEmpty { "-" }}"
+        )
+        cached = config
+        return config
+    }
+
+    /**
+     * Applies the settings that only make sense once (switch capture on, skip onboarding), once per
+     * [DeployConfig.fingerprint]. Afterwards the phone's own settings win again until the next
+     * provisioning run, so stopping capture by hand is not undone by the next app start.
+     * @return true if the configuration changed since it was last applied
+     */
+    fun applyOnce(config: DeployConfig): Boolean {
+        if (SharedPrefs.deployConfigApplied == config.fingerprint) return false
+        if (config.skipOnboarding) {
+            SharedPrefs.onBoardingCompleted = true
+            SharedPrefs.showOnboarding = false
+        }
+        if (config.captureAutoStart) SharedPrefs.captureModeEnabled = true
+        SharedPrefs.deployConfigApplied = config.fingerprint
+        Timber.i("Deploy config applied (autostart=${config.captureAutoStart}, skipOnboarding=${config.skipOnboarding})")
+        return true
+    }
+
+    fun deviceFile(context: Context) = File(context.filesDir, DEVICE_FILE_NAME)
+
+    private fun buildTimeValues(): Map<String, String> = mapOf(
+        Keys.UPLOAD_URL to BuildConfig.CAPTURE_UPLOAD_URL,
+        Keys.UPLOAD_TOKEN to BuildConfig.CAPTURE_UPLOAD_TOKEN,
+        Keys.UPLOAD_ENABLED to BuildConfig.CAPTURE_UPLOAD_ENABLED,
+        Keys.AUTOSTART to BuildConfig.CAPTURE_AUTOSTART,
+        Keys.SKIP_ONBOARDING to BuildConfig.CAPTURE_SKIP_ONBOARDING,
+    )
+
+    private fun readDeviceFile(file: File): Map<String, String> {
+        if (!file.isFile) return emptyMap()
+        return try {
+            val properties = Properties().apply { file.reader().use { load(it) } }
+            properties.stringPropertyNames().associateWith { properties.getProperty(it) }
+        } catch (e: IOException) {
+            Timber.w(e, "Deploy config: could not read ${file.path}")
+            emptyMap()
+        } catch (e: IllegalArgumentException) {
+            Timber.w(e, "Deploy config: malformed ${file.path}")
+            emptyMap()
+        }
+    }
+}

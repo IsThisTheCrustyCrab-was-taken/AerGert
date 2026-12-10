@@ -54,6 +54,29 @@ class BackgroundWorkScheduler @Inject constructor(
     }
 
 
+    /** Processes a closed capture session in the background. */
+    fun scheduleCaptureProcessing(sessionId: Long) {
+        val name = WorkerConstants.CAPTURE_PROCESSING_WORKER + sessionId
+        workManager.enqueueUniqueWork(
+            name,
+            ExistingWorkPolicy.KEEP,
+            backgroundWorkBuilder.buildCaptureProcessingWorker(sessionId)
+        ).also { it.logOperationSchedule(name) }
+    }
+
+    /**
+     * Uploads pending capture sessions to the debug server.
+     * @param anyNetwork true for a manual upload: replaces a run waiting for Wi-Fi and uses any network.
+     */
+    fun scheduleCaptureUpload(anyNetwork: Boolean) {
+        val name = WorkerConstants.CAPTURE_UPLOAD_WORKER
+        workManager.enqueueUniqueWork(
+            name,
+            if (anyNetwork) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+            backgroundWorkBuilder.buildCaptureUploadWorker(anyNetwork)
+        ).also { it.logOperationSchedule(name) }
+    }
+
     fun getState(uniqueWorkName: String): LiveData<WorkInfo.State?> =
         workManager.getWorkInfosByTagLiveData(uniqueWorkName).map { it.lastOrNull()?.state }
 

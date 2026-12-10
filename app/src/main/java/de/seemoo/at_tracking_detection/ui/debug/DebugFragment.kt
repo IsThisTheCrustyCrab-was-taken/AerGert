@@ -150,6 +150,10 @@ class DebugFragment : Fragment() {
         view.findViewById<Button>(R.id.button_debugScans).setOnClickListener {
             findNavController().navigate(DebugFragmentDirections.actionNavigationDebugToDebugScansFragment())
         }
+
+        view.findViewById<Button>(R.id.button_debugCapture).setOnClickListener {
+            findNavController().navigate(DebugFragmentDirections.actionNavigationDebugToCaptureDebugFragment())
+        }
     }
 
     @SuppressLint("MissingPermission")
