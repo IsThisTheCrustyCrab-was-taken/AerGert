@@ -55,6 +55,20 @@ interface Api {
 
     companion object {
         const val API_KEY = BuildConfig.API_KEY
+
+        // Placeholder so Retrofit can still be built while no server is set (baseUrl("") would throw).
+        // Nothing is ever sent here: SendStatisticsWorker checks isServerConfigured first.
+        const val PLACEHOLDER_BASE_ADDRESS = "https://data-donation.invalid/"
+
+        /**
+         * False while API_BASE_ADDRESS in api.properties is empty (the default in this fork).
+         * To enable data donation to our own server, fill in api.properties; see the comments there.
+         */
+        val isServerConfigured: Boolean
+            get() = BuildConfig.API_BASE_ADDRESS.isNotBlank()
+
+        val baseAddress: String
+            get() = if (isServerConfigured) BuildConfig.API_BASE_ADDRESS else PLACEHOLDER_BASE_ADDRESS
         val TIME_ZONE: String = TimeZone.getDefault().getDisplayName(TimeZone.getDefault().inDaylightTime(Date()), TimeZone.SHORT, Locale.US)
         val USER_AGENT = "AirGuard/${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE}); Android ${VERSION.RELEASE}"
     }

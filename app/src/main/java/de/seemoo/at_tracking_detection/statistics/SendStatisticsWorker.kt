@@ -22,6 +22,16 @@ class SendStatisticsWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        // Data donation is disabled in this fork until we point api.properties at our own server.
+        // The upload logic below is kept intact so re-enabling only needs the config change.
+        // NOTE: the payload is devices + beacons from DeviceRepository (RSSI, service UUIDs, and in
+        // debug builds raw manufacturer data). Keep any new raw/phone capture data out of those tables
+        // or send it through a separate, deliberately designed endpoint.
+        if (!Api.isServerConfigured) {
+            Timber.d("Not sending any data. No data donation server configured (api.properties)")
+            return Result.success()
+        }
+
         if (BuildConfig.DEBUG) {
             Timber.d("Not sending any data. Debug mode")
             return Result.success()

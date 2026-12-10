@@ -51,7 +51,8 @@ object ApiModule {
     fun provideRetrofit(client: OkHttpClient, gson: Gson): Retrofit {
         return Retrofit.Builder()
             .client(client)
-            .baseUrl(BuildConfig.API_BASE_ADDRESS)
+            // Falls back to a placeholder while no donation server is configured (see api.properties)
+            .baseUrl(Api.baseAddress)
             .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
     }
