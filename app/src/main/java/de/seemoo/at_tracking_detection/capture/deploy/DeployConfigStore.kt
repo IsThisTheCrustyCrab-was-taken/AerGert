@@ -42,8 +42,8 @@ object DeployConfigStore {
 
     /**
      * Applies the settings that only make sense once (switch capture on, skip onboarding), once per
-     * [DeployConfig.fingerprint]. Afterwards the phone's own settings win again until the next
-     * provisioning run, so stopping capture by hand is not undone by the next app start.
+     * [DeployConfig.fingerprint]. Afterwards the phone's own settings win again until the
+     * configuration changes, so stopping capture by hand is not undone by the next app start.
      * @return true if the configuration changed since it was last applied
      */
     fun applyOnce(config: DeployConfig): Boolean {

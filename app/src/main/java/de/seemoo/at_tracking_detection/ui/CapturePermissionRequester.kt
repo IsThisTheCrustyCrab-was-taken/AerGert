@@ -25,8 +25,7 @@ import timber.log.Timber
  *   reboot or app update.
  * - **Battery optimisation exemption**: no Doze during long captures.
  *
- * On provisioned phones the script grants these over adb; otherwise this asks for the missing ones
- * once per app process while capture mode is on. Each step runs after the previous one finished, in
+ * This asks for the missing ones once per app process while capture mode is on. Each step runs after the previous one finished, in
  * [Step] order, and re-checks the current state, so it also survives activity recreation mid-flow.
  * Denying is fine: capture still runs, just with the limitations above, and the next cold start asks
  * again.

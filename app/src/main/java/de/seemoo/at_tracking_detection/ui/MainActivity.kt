@@ -300,8 +300,8 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
             // now, while we are in the foreground. Does nothing if it is already running.
             if (SharedPrefs.captureModeEnabled) {
                 CaptureService.start(this)
-                // Without the provisioning script nobody granted background location, notifications
-                // or the battery exemption: ask for the missing ones (once per process).
+                // Ask for what capture needs beyond onboarding (background location, notifications,
+                // battery exemption) if missing, once per process.
                 capturePermissions.requestMissing()
             }
         }

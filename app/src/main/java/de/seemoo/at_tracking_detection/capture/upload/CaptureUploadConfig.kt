@@ -21,7 +21,7 @@ object CaptureUploadConfig {
 
     /**
      * `CAPTURE_DEVICE_LABEL` from the deploy config, else this installation's random device ID, so
-     * recordings of different phones never share a label even without the provisioning script.
+     * recordings of different phones never share a label even without one configured.
      */
     val deviceLabel: String
         get() = DeployConfigStore.current.deviceLabel.ifEmpty { SharedPrefs.captureUploadDeviceId }

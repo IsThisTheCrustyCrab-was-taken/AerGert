@@ -9,7 +9,7 @@ info:
     ## Client behaviour (what the app does)
 
     - Only debug builds upload, and only when `CAPTURE_UPLOAD_URL` is set: at build time in
-      `capture_deploy.properties`, or per phone by `scripts/provision_capture.sh`
+      `capture_deploy.properties`, or per phone in the app's `files/capture_deploy.properties`
       (see `docs/capture-deploy.md`). There is no switch in the app; `CAPTURE_UPLOAD_ENABLED=false`
       turns it off.
     - One request per **closed and processed** session. Sessions are uploaded automatically on

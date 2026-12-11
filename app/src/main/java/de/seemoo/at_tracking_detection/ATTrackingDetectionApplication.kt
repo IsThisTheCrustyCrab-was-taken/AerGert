@@ -125,7 +125,7 @@ class ATTrackingDetectionApplication : Application(), Configuration.Provider {
         }
 
         // Debug builds: capture settings fixed before deployment (capture_deploy.properties at build
-        // time, or written per phone by scripts/provision_capture.sh). Must run before any activity
+        // time, or per phone in files/capture_deploy.properties). Must run before any activity
         // starts, so a preconfigured phone skips onboarding and starts capturing on first launch.
         val deployConfig = DeployConfigStore.load(this)
         if (DeployConfigStore.applyOnce(deployConfig) && CaptureUploadConfig.isActive) {

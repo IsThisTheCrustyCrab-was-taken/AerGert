@@ -25,36 +25,10 @@ on their own.
 
 ## 3. Put it on the phones
 
-Connect the phones over USB (USB debugging authorized, no secure lock screen while the script runs):
-
-```bash
-scripts/provision_capture.sh
-```
-
-For every connected phone it:
-
-1. installs the APK and grants location, background location, Bluetooth and notification permissions,
-   the one thing an APK cannot carry,
-2. exempts the app from battery optimisation and allows exact alarms,
-3. writes the per-phone file `files/capture_deploy.properties` (via `adb run-as`, so only
-   debuggable builds can get one) with a device label, by default `<model>-<last 4 of serial>`,
-4. starts the app once, which applies the config and starts capture, and checks that the capture
-   service is running.
-
-From then on the phone records, processes each closed session and uploads it on unmetered
-networks. Capture resumes after a reboot or app update.
-
-Options: `--labels phones.txt` (lines `SERIAL LABEL`), `-s SERIAL` for single phones,
-`--set KEY=VALUE` for per-phone overrides (e.g. another server or `CAPTURE_UPLOAD_ENABLED=false`),
-`--no-install` to only reconfigure. Run it again at any time; restarting the app ends a running
-session (data up to the last flush is kept).
-
-### Without the script
-
 Install `app-debug.apk` any way (adb, file share, download link) and open the app once. It then:
 
-1. shows onboarding for the base permissions (location, Bluetooth) if any are missing, even with
-   `CAPTURE_SKIP_ONBOARDING`,
+1. shows onboarding for the base permissions (location, Bluetooth) and usage access if any are
+   missing, even with `CAPTURE_SKIP_ONBOARDING`,
 2. switches capture on (`CAPTURE_AUTOSTART`) and starts it,
 3. asks for what capture mode needs on top, one after the other, skipping what is already granted:
    notifications (Android 13+), background location (Android 10+; on Android 11+ this opens the
@@ -65,8 +39,27 @@ no location after a reboot or app update (Android 14+ refuses a location foregro
 in the background), and Doze may delay the recording. The app asks again at the next cold start.
 Exact alarms need nothing: they are granted automatically.
 
-What you do not get without the script: a readable device label (the device ID is used, see
-below) and per-phone overrides (`--set`).
+To get everything, accept every prompt, pick *Precise* location and *Allow all the time* for
+background location.
+
+### Per-phone settings (optional)
+
+The app also reads `files/capture_deploy.properties` from its private storage. It takes the same
+keys and wins over the build-time file; use it for a device label (`CAPTURE_DEVICE_LABEL`) or
+per-phone overrides such as another server or `CAPTURE_UPLOAD_ENABLED=false`. Only debuggable
+builds can get one, through `adb run-as`:
+
+```bash
+adb exec-in "run-as de.seemoo.at_tracking_detection.debug sh -c 'mkdir -p files && cat > files/capture_deploy.properties'" < phone.properties
+```
+
+```bash
+adb shell am force-stop de.seemoo.at_tracking_detection.debug
+```
+
+Then open the app again; restarting it ends a running capture session (data up to the last flush
+is kept). Put a new `PROVISIONED_AT` value in the file to make autostart and skip-onboarding
+apply once more.
 
 ### Permission texts (placeholders)
 
@@ -94,11 +87,11 @@ warnings, the device ID, pending sessions and the last upload result.
 | `CAPTURE_AUTOSTART` | off | switches capture mode on |
 | `CAPTURE_SKIP_ONBOARDING` | off | marks onboarding done |
 | `CAPTURE_DEVICE_LABEL` | device ID | per phone, sent as `deviceLabel` in the upload header |
-| `PROVISIONED_AT` | – | written by the script |
+| `PROVISIONED_AT` | – | per phone; any new value re-applies autostart and skip-onboarding |
 
 Autostart and skip-onboarding are applied **once per configuration**: if someone stops capture
-on the phone, it stays stopped until the phone is provisioned again (each run writes a new
-`PROVISIONED_AT`) or the build-time values change.
+on the phone, it stays stopped until the per-phone file gets a new `PROVISIONED_AT` or the
+build-time values change.
 
 The upload's `deviceId` stays a random UUID per installation, because the server keys
 recordings by `deviceId` + `sessionId` and session IDs restart after a reinstall. Group by

@@ -66,7 +66,7 @@ class DeployConfigTest {
     }
 
     @Test
-    fun `fingerprint changes with each provisioning run but not with the token`() {
+    fun `fingerprint changes with each new PROVISIONED_AT but not with the token`() {
         val first = DeployConfig.resolve(build, mapOf(Keys.PROVISIONED_AT to "1"))
         val second = DeployConfig.resolve(build, mapOf(Keys.PROVISIONED_AT to "2"))
         val otherToken = DeployConfig.resolve(build, mapOf(Keys.PROVISIONED_AT to "1", Keys.UPLOAD_TOKEN to "x"))

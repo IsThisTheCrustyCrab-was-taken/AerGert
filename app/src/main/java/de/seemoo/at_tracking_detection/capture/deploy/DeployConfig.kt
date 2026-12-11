@@ -7,8 +7,8 @@ package de.seemoo.at_tracking_detection.capture.deploy
  * 1. **Build time**: `capture_deploy.properties` in the project root → BuildConfig (debug builds
  *    only, see app/build.gradle). Enough on its own: build, install, done.
  * 2. **Per device** (optional): `files/capture_deploy.properties` in the app's private storage,
- *    written by `scripts/provision_capture.sh` through `adb run-as`, so only debuggable builds can
- *    get one. Used for a device label and per-phone overrides.
+ *    pushed by hand through `adb run-as` (see docs/capture-deploy.md), so only debuggable builds
+ *    can get one. Used for a device label and per-phone overrides.
  *
  * Both files use the keys in [Keys]. An empty value counts as unset. Release builds ignore both.
  * Pure Kotlin so it can be unit tested; [DeployConfigStore] loads it on the phone.
@@ -21,13 +21,13 @@ data class DeployConfig(
     /** Switch capture mode on at the first start after each (re)configuration. */
     val captureAutoStart: Boolean = false,
     /**
-     * Mark onboarding as done. Permissions still have to be granted: by the provisioning script, or
-     * on the phone (onboarding for the base ones, CapturePermissionRequester for the rest).
+     * Mark onboarding as done. Permissions still have to be granted on the phone (onboarding for the
+     * base ones, CapturePermissionRequester for the rest).
      */
     val skipOnboarding: Boolean = false,
     /** Human-readable name of this phone, sent in the upload header. Empty: the device ID is sent instead. */
     val deviceLabel: String = "",
-    /** Set by the provisioning script to the time of each run, so one-time settings are applied again. */
+    /** Per-phone file only: any new value makes the one-time settings apply again. */
     val provisionedAt: String = "",
     /** Which layer each set key came from. */
     val sources: Map<String, Source> = emptyMap(),
@@ -38,7 +38,7 @@ data class DeployConfig(
     /**
      * Changes whenever a one-time setting changes. [DeployConfigStore.applyOnce] applies those
      * settings once per fingerprint, so a manual change on the phone (e.g. stopping capture)
-     * sticks until the phone is provisioned again. The token is deliberately left out.
+     * sticks until the configuration changes (e.g. a new PROVISIONED_AT). The token is deliberately left out.
      */
     val fingerprint: String
         get() = listOf(captureAutoStart, skipOnboarding, uploadEnabled, uploadUrl, provisionedAt).joinToString("|")

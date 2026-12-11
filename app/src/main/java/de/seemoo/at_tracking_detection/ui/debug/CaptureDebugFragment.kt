@@ -103,8 +103,8 @@ class CaptureDebugFragment : Fragment() {
     }
 
     /**
-     * Debug upload status. All settings are fixed before deployment (capture_deploy.properties or
-     * scripts/provision_capture.sh), so this only shows them and offers a test and a manual run.
+     * Debug upload status. All settings are fixed before deployment (capture_deploy.properties, at
+     * build time or per phone), so this only shows them and offers a test and a manual run.
      */
     private fun setUpUpload(view: View) {
         uploadStatus = view.findViewById(R.id.capture_upload_status)
@@ -114,7 +114,7 @@ class CaptureDebugFragment : Fragment() {
         if (!CaptureUploadConfig.isConfigured) {
             listOf(test, now).forEach { it.isEnabled = false }
             uploadStatus.text = "Not configured: set CAPTURE_UPLOAD_URL in capture_deploy.properties and " +
-                "rebuild (debug builds only), or provision this phone with scripts/provision_capture.sh"
+                "rebuild (debug builds only), or push a per-phone file (docs/capture-deploy.md)"
             return
         }
 
