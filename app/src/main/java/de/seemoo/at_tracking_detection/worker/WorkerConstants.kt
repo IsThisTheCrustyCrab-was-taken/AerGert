@@ -16,5 +16,8 @@ object WorkerConstants {
     const val CAPTURE_PROCESSING_WORKER = "CaptureProcessing_"
     const val CAPTURE_UPLOAD_WORKER = "CaptureUpload"
     const val DEVICE_CLEANUP_INTERVAL_HOURS = 6L
+    const val APP_USAGE_TRACKING_WORKER = "AppUsageTrackingWorker"
+    // WorkManager's minimum periodic interval
+    const val APP_USAGE_TRACKING_INTERVAL_MINUTES = 15L
     const val KIND_DELAY = 1L
 }

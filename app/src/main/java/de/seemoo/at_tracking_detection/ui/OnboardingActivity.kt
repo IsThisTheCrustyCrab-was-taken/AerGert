@@ -25,6 +25,7 @@ import de.seemoo.at_tracking_detection.ui.onboarding.BackgroundLocationFragment
 import de.seemoo.at_tracking_detection.ui.onboarding.IgnoreBatteryOptimizationFragment
 import de.seemoo.at_tracking_detection.ui.onboarding.LocationFragment
 import de.seemoo.at_tracking_detection.ui.onboarding.ShareDataFragment
+import de.seemoo.at_tracking_detection.ui.onboarding.UsageAccessFragment
 import de.seemoo.at_tracking_detection.util.MapUtils
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.worker.BackgroundWorkScheduler
@@ -94,6 +95,7 @@ class OnboardingActivity : AppIntro() {
                 Manifest.permission.ACCESS_BACKGROUND_LOCATION -> backgroundLocationSlide(1)
                 Manifest.permission.BLUETOOTH_CONNECT -> connectSlide(1)
                 Manifest.permission.POST_NOTIFICATIONS -> notificationSlide(1)
+                PERMISSION_USAGE_ACCESS -> usageAccessSlide()
             }
         } else {
             buildSlides()
@@ -139,6 +141,13 @@ class OnboardingActivity : AppIntro() {
             })
         } else {
             finish()
+            if (permission == PERMISSION_USAGE_ACCESS) {
+                // This flow is started with CLEAR_TASK, so nothing is left behind it: open the app
+                startActivity(Intent(applicationContext, MainActivity::class.java).apply {
+                    action = "de.seemoo.at_tracking_detection.OPEN_MAIN_ACTIVITY"
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                })
+            }
         }
     }
 
@@ -235,6 +244,13 @@ class OnboardingActivity : AppIntro() {
         return false
     }
 
+    private fun usageAccessSlide() {
+        // The app is unusable without usage access, so there is no way to skip this slide
+        isSkipButtonEnabled = false
+        isSystemBackButtonLocked = true
+        addSlide(UsageAccessFragment.newInstance())
+    }
+
     private fun buildSlides() {
         isIndicatorEnabled = true
         isWizardMode = true
@@ -264,6 +280,8 @@ class OnboardingActivity : AppIntro() {
 
         addSlide(ShareDataFragment.newInstance())
 
+        addSlide(UsageAccessFragment.newInstance())
+
         addSlide(
             createM3Slide(
                 title = getString(R.string.onboarding_5_title),
@@ -291,5 +309,10 @@ class OnboardingActivity : AppIntro() {
                 .also { dialog = it }
                 .show()
         }
+    }
+
+    companion object {
+        /** Pseudo-permission for the "permission" extra: usage access isn't a runtime permission. */
+        const val PERMISSION_USAGE_ACCESS = "de.seemoo.at_tracking_detection.USAGE_ACCESS"
     }
 }

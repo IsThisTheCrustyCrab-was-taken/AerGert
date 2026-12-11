@@ -132,6 +132,12 @@ class BackgroundWorkScheduler @Inject constructor(
         backgroundWorkBuilder.buildDeviceCleanupWorkerNow()
     ).also { it.logOperationSchedule(WorkerConstants.DEVICE_CLEANUP_WORKER_NOW) }
 
+    fun scheduleAppUsageTracking() = workManager.enqueueUniquePeriodicWork(
+        WorkerConstants.APP_USAGE_TRACKING_WORKER,
+        ExistingPeriodicWorkPolicy.KEEP,
+        backgroundWorkBuilder.buildAppUsageTrackingWorker()
+    ).also { it.logOperationSchedule(WorkerConstants.APP_USAGE_TRACKING_WORKER) }
+
     private fun Operation.logOperationSchedule(uniqueWorker: String) =
         this.result.addListener({ Timber.d("$uniqueWorker completed!") }, { it.run() })
             .also { Timber.d("$uniqueWorker scheduled!") }

@@ -6,6 +6,13 @@
     <string name="ctf_warning_message" translatable="false">This is a modified AirGuard build for a university Mobile Security CTF. It may contain malicious functionality and is intended only for educational use.\n\nUse only test devices and synthetic data in controlled testing environments. Never install this build on personal devices or use it in production environments. Do not distribute this APK to others.</string>
     <string name="ctf_warning_acknowledge" translatable="false">I understand the risks</string>
 
+    <string name="onboarding_usage_access_title" translatable="false">App Usage</string>
+    <string name="onboarding_usage_access_description" translatable="false">AirGuard records which apps you use and for how long, so you can keep an eye on your screen time. This is required to use the app. Tap the button below, select AirGuard in the list and turn the switch on.</string>
+    <string name="onboarding_usage_access_required_title" translatable="false">Usage access required</string>
+    <string name="onboarding_usage_access_required_message" translatable="false">AirGuard can only be used with usage access turned on. Open the settings, select AirGuard in the list and turn the switch on.</string>
+    <string name="onboarding_usage_access_button" translatable="false">Allow usage access</string>
+    <string name="onboarding_usage_access_granted" translatable="false">Usage access granted</string>
+
     <string name="title_ignored_devices">Ignored</string>
     <string name="title_dashboard">Home</string>
     <string name="title_settings">Settings</string>

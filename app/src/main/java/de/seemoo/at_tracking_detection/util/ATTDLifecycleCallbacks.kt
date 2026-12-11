@@ -27,6 +27,9 @@ class ATTDLifecycleCallbacks : Application.ActivityLifecycleCallbacks {
             val app = ATTrackingDetectionApplication.getCurrentApp() ?: return
             if (app.showOnboarding()) {
                 app.startOnboarding()
+            } else if (!AppUsageTracker.hasUsageStatsPermission(activity)) {
+                // The app is only usable with usage access; send the user back to that slide
+                app.startOnboarding(OnboardingActivity.PERMISSION_USAGE_ACCESS)
             }
         }
 
