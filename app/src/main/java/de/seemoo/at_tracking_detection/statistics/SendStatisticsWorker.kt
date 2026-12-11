@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import de.seemoo.at_tracking_detection.BuildConfig
+import de.seemoo.at_tracking_detection.database.relations.DeviceBeaconNotification
 import de.seemoo.at_tracking_detection.database.repository.DeviceRepository
 import de.seemoo.at_tracking_detection.statistics.api.Api
 import de.seemoo.at_tracking_detection.util.SharedPrefs
@@ -20,6 +21,11 @@ class SendStatisticsWorker @AssistedInject constructor(
     private val api: Api,
     private val deviceRepository: DeviceRepository,
 ) : CoroutineWorker(appContext, workerParams) {
+
+    companion object {
+        internal fun researchDevices(devices: List<DeviceBeaconNotification>) =
+            devices.filterNot { it.address == de.seemoo.at_tracking_detection.detection.PhantomTracker.ADDRESS }
+    }
 
     override suspend fun doWork(): Result {
         // Data donation is disabled in this fork until we point api.properties at our own server.
@@ -81,7 +87,7 @@ class SendStatisticsWorker @AssistedInject constructor(
         }
 
         // Get all devices last seen, since the last upload time
-        val devices = deviceRepository.getDeviceBeaconsSinceDate(uploadDateTime)
+        val devices = researchDevices(deviceRepository.getDeviceBeaconsSinceDate(uploadDateTime))
 
         if (devices.isEmpty()) {
             Timber.d("Nothing to send...")

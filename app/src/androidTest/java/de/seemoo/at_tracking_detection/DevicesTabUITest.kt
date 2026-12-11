@@ -5,6 +5,10 @@ import androidx.test.espresso.Espresso
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.matcher.ViewMatchers.isChecked
+import androidx.test.espresso.matcher.ViewMatchers.isNotChecked
+import de.seemoo.at_tracking_detection.database.models.device.DeviceManager
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.contrib.RecyclerViewActions
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -14,7 +18,10 @@ import androidx.test.ext.junit.rules.activityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.seemoo.at_tracking_detection.ui.MainActivity
 import org.hamcrest.CoreMatchers.allOf
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
+import de.seemoo.at_tracking_detection.util.SharedPrefs
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -29,6 +36,28 @@ class DevicesTabUITest {
      */
     @get:Rule
     var activityScenarioRule = activityScenarioRule<MainActivity>()
+
+    private var originalAdvancedMode = false
+    private var originalFilter = emptySet<String>()
+
+    @Before
+    fun prepareDeviceScreen() {
+        originalAdvancedMode = SharedPrefs.advancedMode
+        originalFilter = SharedPrefs.devicesFilter
+        SharedPrefs.advancedMode = true
+        SharedPrefs.devicesFilter = SharedPrefs.getAllDevicesFilterOptions()
+        activityScenarioRule.scenario.onActivity { activity ->
+            val warning = activity.supportFragmentManager.findFragmentByTag("ctf_warning")
+                as? androidx.fragment.app.DialogFragment
+            warning?.dialog?.findViewById<android.widget.Button>(android.R.id.button1)?.performClick()
+        }
+    }
+
+    @After
+    fun restorePreferences() {
+        SharedPrefs.advancedMode = originalAdvancedMode
+        SharedPrefs.devicesFilter = originalFilter
+    }
 
     @Test
     fun openDevicesTab() {
@@ -67,12 +96,17 @@ class DevicesTabUITest {
 
     fun openFirstItem() {
 
-        onView(withId(R.id.devices_recycler_view)).perform(RecyclerViewActions.actionOnItemAtPosition<RecyclerView.ViewHolder>(0, click()))
-        Thread.sleep(1000)
-        //Back to the list
-        Espresso.pressBack()
-        Thread.sleep(500)
-        //Back to devices tab
+        // Empty categories are expected on an emulator without physical trackers.
+        var itemCount = 0
+        onView(withId(R.id.devices_recycler_view)).check { view, error ->
+            if (error != null) throw error
+            itemCount = (view as RecyclerView).adapter?.itemCount ?: 0
+        }
+        if (itemCount > 0) {
+            onView(withId(R.id.devices_recycler_view)).perform(
+                RecyclerViewActions.actionOnItemAtPosition<RecyclerView.ViewHolder>(0, click()))
+            Espresso.pressBack()
+        }
         Espresso.pressBack()
     }
 
@@ -89,30 +123,24 @@ class DevicesTabUITest {
 
         onView(allOf(withText("Device Types"))).check(matches(isDisplayed()))
 
-        //Disabling all devices
-        onView(withText("AirTag")).perform(click())
-        onView(withText("AppleFindMy Device")).perform(click())
-        onView(withText("AirPods")).perform(click())
-        onView(withText("Apple Device")).perform(click())
-        onView(withText("Galaxy SamsungTracker")).perform(click())
-        onView(withText("Tile")).perform(click())
+        // Exercise every supported type using the same stable IDs as the filter UI.
+        DeviceManager.devices.forEach { device ->
+            onView(withId((device.deviceType.toString() + ".chip").hashCode()))
+                .perform(scrollTo(), click()).check(matches(isNotChecked()))
+        }
 
+        onView(withId(R.id.show_all_devices_button)).check(matches(isDisplayed()))
 
-        onView(withText("Show all devices")).check(matches(isDisplayed()))
+        DeviceManager.devices.forEach { device ->
+            onView(withId((device.deviceType.toString() + ".chip").hashCode()))
+                .perform(scrollTo(), click()).check(matches(isChecked()))
+        }
 
-        //Enabling all devices
-        onView(withText("AirTag")).perform(click())
-        onView(withText("AppleFindMy Device")).perform(click())
-        onView(withText("AirPods")).perform(click())
-        onView(withText("Apple Device")).perform(click())
-        onView(withText("Galaxy SamsungTracker")).perform(click())
-        onView(withText("Tile")).perform(click())
+        onView(withId(R.id.filter_notified_chip)).perform(scrollTo(), click())
+        onView(withId(R.id.filter_notified_chip)).perform(scrollTo(), click())
 
-        onView(withText("identified trackers")).perform(click())
-        onView(withText("identified trackers")).perform(click())
-
-        onView(withText("ignored")).perform(click())
-        onView(withText("ignored")).perform(click())
+        onView(withId(R.id.filter_ignore_chip)).perform(scrollTo(), click())
+        onView(withId(R.id.filter_ignore_chip)).perform(scrollTo(), click())
 
         onView(withId(R.id.filter_expand_button))
             .perform(click())

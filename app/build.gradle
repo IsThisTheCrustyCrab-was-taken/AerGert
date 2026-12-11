@@ -100,6 +100,8 @@ android {
         }
     }
     testOptions {
+        // Legacy scanner initializers invoke Android-only methods in local JVM tests.
+        unitTests.returnDefaultValues = true
         unitTests.all {
             it.failOnNoDiscoveredTests = false
         }
@@ -196,6 +198,7 @@ dependencies {
 
     // JVM unit tests (app/src/test), e.g. for the pure-Kotlin capture processing
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'io.mockk:mockk:1.14.6'
     // Reads exported capture databases in the offline replay (CaptureReplayTest)
     testImplementation 'org.xerial:sqlite-jdbc:3.46.1.3'
 

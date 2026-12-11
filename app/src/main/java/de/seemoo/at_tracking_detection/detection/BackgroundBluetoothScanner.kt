@@ -1,5 +1,9 @@
 package de.seemoo.at_tracking_detection.detection
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import java.util.concurrent.atomic.AtomicBoolean
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
@@ -97,7 +101,8 @@ object BackgroundBluetoothScanner {
                 ?: error("ATTrackingDetectionApplication not initialized")
         }
 
-    private var isScanning = false
+    @Volatile private var isScanning = false
+    private val scanFailed = AtomicBoolean(false)
 
     class BackgroundScanResults(
         var duration: Long,
@@ -155,6 +160,8 @@ object BackgroundBluetoothScanner {
         }
 
         scanResultDictionary = ConcurrentHashMap()
+        val scanStarted = AtomicBoolean(false)
+        scanFailed.set(false)
         isScanning = true
         location = null
 
@@ -201,7 +208,8 @@ object BackgroundBluetoothScanner {
                     settings = scanSettings,
                     callback = callback,
                     allowReplaceExisting = true,
-                    priority = ScanOrchestrator.Priority.MEDIUM
+                    priority = ScanOrchestrator.Priority.MEDIUM,
+                    onStarted = { scanStarted.set(true) },
                 )
             } catch (t: Throwable) {
                 Timber.e(t, "Failed to request scan start")
@@ -219,10 +227,10 @@ object BackgroundBluetoothScanner {
             //Waiting for updated location to come in
             Timber.d("Waiting for location update")
             LocationLogger.log("BackgroundBluetoothScanner: Request fetched Location")
-            val fetchedLocation = waitForRequestedLocation()
+            val fetchedLocation = useLocation && waitForRequestedLocation()
             Timber.d("Fetched location? $fetchedLocation")
             LocationLogger.log("BackgroundBluetoothScanner: Could location be Fetched?: $fetchedLocation")
-            if (location == null) {
+            if (useLocation && location == null) {
                 LocationLogger.log("BackgroundBluetoothScanner: Failed to fetch location, get last known location and ignore requirements")
                 // Get the last location no matter if the requirements match or not
                 location = locationProvider.getLastLocation(checkRequirements = false)
@@ -232,8 +240,10 @@ object BackgroundBluetoothScanner {
                     LocationLogger.log("BackgroundBluetoothScanner: Got Location: ${location?.privacyPrint()}, Altitude: ${location!!.altitude}, Accuracy: ${location!!.accuracy}")
                 }
             } else {
-                LocationLogger.log("BackgroundBluetoothScanner: Fetched Location: ${location?.privacyPrint()}, Altitude: ${location!!.altitude}, Accuracy: ${location!!.accuracy}")
+                LocationLogger.log("BackgroundBluetoothScanner: Fetched Location: ${location?.privacyPrint()}, Altitude: ${location?.altitude}, Accuracy: ${location?.accuracy}")
             }
+
+            if (!useLocation || !SharedPrefs.useLocationInTrackingDetection) location = null
 
             val validDeviceTypes = DeviceType.getAllowedDeviceTypesFromSettings()
 
@@ -319,6 +329,24 @@ object BackgroundBluetoothScanner {
                     scan.devicesTypesFound = debugTypes
                 }
                 scanRepository.update(scan)
+                if (scanStarted.get() && !scanFailed.get()) {
+                    val currentLocation = PhantomTracker.currentLocation(
+                        location,
+                        enabled = useLocation &&
+                            ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
+                            LocationProvider.isLocationTurnedOn(),
+                        nowMillis = System.currentTimeMillis(),
+                    )
+                    val (savedLocation, _) = saveLocation(
+                        latitude = currentLocation?.latitude,
+                        longitude = currentLocation?.longitude,
+                        altitude = currentLocation?.altitude,
+                        accuracy = currentLocation?.accuracy,
+                        discoveryDate = requireNotNull(scan.endDate),
+                    )
+                    ATTrackingDetectionApplication.getCurrentApp()?.phantomTracker
+                        ?.recordScan(scan, started = true, failed = false, locationId = savedLocation?.locationId)
+                }
             }
 
             Timber.d("Scheduling tracking detector worker")
@@ -337,6 +365,7 @@ object BackgroundBluetoothScanner {
             if (wakeLock?.isHeld == true) {
                 wakeLock.release()
             }
+            SharedPrefs.isScanningInBackground = false
             isScanning = false
         }
     }
@@ -358,6 +387,7 @@ object BackgroundBluetoothScanner {
         }
 
         override fun onScanFailed(errorCode: Int) {
+            scanFailed.set(true)
             super.onScanFailed(errorCode)
 
             if (errorCode == 2 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -375,6 +405,7 @@ object BackgroundBluetoothScanner {
 
     private val locationRequester: LocationRequester = object : LocationRequester() {
         override fun receivedAccurateLocationUpdate(location: android.location.Location) {
+            if (!isScanning || !SharedPrefs.useLocationInTrackingDetection) return
             val started = locationFetchStarted ?: System.currentTimeMillis()
             Timber.d("Got location in ${(System.currentTimeMillis() - started) / 1000}s")
             this@BackgroundBluetoothScanner.location = location
@@ -831,7 +862,7 @@ object BackgroundBluetoothScanner {
         }
     }
 
-    private suspend fun saveLocation(
+    internal suspend fun saveLocation(
         latitude: Double?,
         longitude: Double?,
         altitude: Double?,

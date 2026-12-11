@@ -50,6 +50,9 @@ object ScanOrchestrator {
     @Volatile private var leaseFilters: List<ScanFilter>? = null
     @Volatile private var leaseSettings: ScanSettings? = null
     @Volatile private var leaseCallback: ScanCallback? = null
+    private var leaseOnStarted: (() -> Unit)? = null
+    private var leaseOnStopped: (() -> Unit)? = null
+    private var currentOnStopped: (() -> Unit)? = null
 
     // timestamps for throttle
     private val recentStarts = ArrayDeque<Long>(THROTTLE_MAX_STARTS + 1)
@@ -138,7 +141,8 @@ object ScanOrchestrator {
         settings: ScanSettings,
         callback: ScanCallback,
         priority: Priority,
-        allowReplaceExisting: Boolean = true
+        allowReplaceExisting: Boolean = true,
+        onStarted: (() -> Unit)? = null,
     ) {
         handler.post {
             Timber.d("ScanOrchestrator.startScan by $callerTag priority=$priority")
@@ -158,10 +162,10 @@ object ScanOrchestrator {
                     Timber.d("Force stopping current scan for HIGH priority request from $callerTag")
                     internalStop(scanner, currentCallback)
                     handler.postDelayed({
-                        internalStart(scanner, filters, settings, callback, priority, callerTag)
+                        internalStart(scanner, filters, settings, callback, priority, callerTag, onStarted)
                     }, STOP_START_GRACE_MS)
                 } else {
-                    internalStart(scanner, filters, settings, callback, priority, callerTag)
+                    internalStart(scanner, filters, settings, callback, priority, callerTag, onStarted)
                 }
                 return@post
             }
@@ -174,7 +178,7 @@ object ScanOrchestrator {
                     Timber.d("Preempting $currentOwnerTag ($runningPrio) with $callerTag ($priority)")
                     internalStop(scanner, currentCallback)
                     handler.postDelayed({
-                        internalStart(scanner, filters, settings, callback, priority, callerTag)
+                        internalStart(scanner, filters, settings, callback, priority, callerTag, onStarted)
                     }, STOP_START_GRACE_MS)
                     return@post
                 }
@@ -187,7 +191,7 @@ object ScanOrchestrator {
                     Timber.d("Replacing running scan with new request from same owner $callerTag")
                     internalStop(scanner, currentCallback)
                     handler.postDelayed({
-                        internalStart(scanner, filters, settings, callback, priority, callerTag)
+                        internalStart(scanner, filters, settings, callback, priority, callerTag, onStarted)
                     }, STOP_START_GRACE_MS)
                 } else {
                     Timber.d("Another scan running by $currentOwnerTag with priority=$runningPrio; not replacing with $callerTag ($priority)")
@@ -201,7 +205,7 @@ object ScanOrchestrator {
                 return@post
             }
 
-            internalStart(scanner, filters, settings, callback, priority, callerTag)
+            internalStart(scanner, filters, settings, callback, priority, callerTag, onStarted)
         }
     }
 
@@ -210,13 +214,17 @@ object ScanOrchestrator {
         callerTag: String,
         filters: List<ScanFilter>,
         settings: ScanSettings,
-        callback: ScanCallback
+        callback: ScanCallback,
+        onStarted: (() -> Unit)? = null,
+        onStopped: (() -> Unit)? = null,
     ) {
         handler.post {
             leaseHolderTag = callerTag
             leaseFilters = filters
             leaseSettings = settings
             leaseCallback = callback
+            leaseOnStarted = onStarted
+            leaseOnStopped = onStopped
 
             if (!hasScanPermission()) {
                 Timber.w("ensureRunningLease: BLUETOOTH_SCAN not granted")
@@ -234,7 +242,7 @@ object ScanOrchestrator {
                     // Replace another LOW with our lease if desired
                     internalStop(scanner, currentCallback)
                     handler.postDelayed({
-                        internalStart(scanner, filters, settings, callback, Priority.LOW, callerTag)
+                        internalStart(scanner, filters, settings, callback, Priority.LOW, callerTag, leaseOnStarted, leaseOnStopped)
                     }, STOP_START_GRACE_MS)
                 }
                 return@post
@@ -244,7 +252,7 @@ object ScanOrchestrator {
                 Timber.w("ensureRunningLease: throttled; will not start now")
                 return@post
             }
-            internalStart(scanner, filters, settings, callback, Priority.LOW, callerTag)
+            internalStart(scanner, filters, settings, callback, Priority.LOW, callerTag, leaseOnStarted, leaseOnStopped)
         }
     }
 
@@ -262,6 +270,8 @@ object ScanOrchestrator {
     fun stopScan(callerTag: String, callback: ScanCallback?) {
         handler.post {
             Timber.d("ScanOrchestrator.stopScan by $callerTag")
+            // A rejected attempt must not clear another owner's running scan or lease.
+            if (callback != null && callback !== currentCallback) return@post
             val scanner = getLeScanner()
             if (scanner == null) {
                 clearState()
@@ -287,18 +297,22 @@ object ScanOrchestrator {
         settings: ScanSettings,
         callback: ScanCallback,
         priority: Priority,
-        ownerTag: String
+        ownerTag: String,
+        onStarted: (() -> Unit)? = null,
+        onStopped: (() -> Unit)? = null,
     ) {
         if (isStartingOrRunning || isStopping) return
         try {
             isStartingOrRunning = true
             currentCallback = callback
+            currentOnStopped = onStopped
             currentFilters = filters
             currentSettings = settings
             currentPriority = priority
             currentOwnerTag = ownerTag
             recordStart(priority)
             scanner.startScan(filters, settings, callback)
+            onStarted?.invoke()
             Timber.d("BLE scan started owner=$ownerTag mode=${settings.scanMode} priority=$priority")
         } catch (sec: SecurityException) {
             Timber.e(sec, "SecurityException starting scan")
@@ -339,6 +353,9 @@ object ScanOrchestrator {
     }
 
     private fun clearState() {
+        val stopped = currentOnStopped
+        currentOnStopped = null
+        stopped?.invoke()
         isStartingOrRunning = false
         isStopping = false
         currentCallback = null
@@ -359,7 +376,7 @@ object ScanOrchestrator {
         val scanner = getLeScanner() ?: return
         if (!canStartNow(Priority.LOW)) return
 
-        internalStart(scanner, lFilters, lSettings, lCallback, Priority.LOW, lTag)
+        internalStart(scanner, lFilters, lSettings, lCallback, Priority.LOW, lTag, leaseOnStarted, leaseOnStopped)
     }
 
     private fun priorityHigherThan(a: Priority, b: Priority): Boolean {
