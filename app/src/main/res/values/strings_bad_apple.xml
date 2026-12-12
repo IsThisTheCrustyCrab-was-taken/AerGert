@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bad_apple_label" translatable="false">🍎</string>
+    <string name="bad_apple_start" translatable="false">Play Bad Apple!! on the map</string>
+    <string name="bad_apple_stop" translatable="false">Stop Bad Apple!! and restore the map</string>
+</resources>
