@@ -153,6 +153,9 @@ object Utility {
             DeviceType.TILE -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_tile)
             DeviceType.CHIPOLO -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_chipolo)
             DeviceType.PEBBLEBEE -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_pebblebee)
+            DeviceType.BUTTPLUG -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_buttplug)
+            DeviceType.SAMSUNG_SMART_FRIDGE -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_smart_fridge)
+            DeviceType.SCHWERER_GUSTAV -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_schwerer_gustav)
             else -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_unknown)
         }
     }

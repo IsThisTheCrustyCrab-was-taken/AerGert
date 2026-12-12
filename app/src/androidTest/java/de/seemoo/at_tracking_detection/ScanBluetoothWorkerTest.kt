@@ -30,6 +30,7 @@ class ScanBluetoothWorkerTest {
 
     @Before fun prepareScanner() {
         assertFalse("Never participate in the study", SharedPrefs.shareData)
+        app.useFixedPhantomSource()
         // An immediate scan scheduled by a preceding UI test can still be finishing.
         val deadline = SystemClock.elapsedRealtime() + 40_000
         while (SharedPrefs.isScanningInBackground && SystemClock.elapsedRealtime() < deadline) {
@@ -66,7 +67,7 @@ class ScanBluetoothWorkerTest {
         assertNotNull(scan.endDate)
         assertFalse(scan.isManual)
         assertTrue("Accepted background scan must reach the phantom recorder", scan.phantomRecorded)
-        val beacon = app.beaconRepository.getDeviceBeacons(PhantomTracker.ADDRESS)
+        val beacon = app.beaconRepository.getDeviceBeacons(PHANTOM_ADDRESS)
             .single { it.receivedAt == scan.endDate }
         if (hasLocation) {
             val saved = requireNotNull(app.locationRepository.getLocationWithId(requireNotNull(beacon.locationId)))

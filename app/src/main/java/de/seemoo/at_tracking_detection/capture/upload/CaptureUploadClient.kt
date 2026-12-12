@@ -6,6 +6,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
+import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -59,6 +60,27 @@ class CaptureUploadClient(
             ?.put(body.asRequestBody(NDJSON))
     )
 
+    /**
+     * Demo phantom trackers (`GET v1/devices/{deviceId}/trackers`): the JSON body on 2xx, else null.
+     * Runs at the end of every scan, so it gives up quickly instead of retrying.
+     */
+    fun trackers(deviceId: String): String? {
+        val url = url("v1/devices/$deviceId/trackers") ?: return null
+        val request = Request.Builder().url(url).get().header("Authorization", "Bearer $token").build()
+        return try {
+            http.newBuilder().callTimeout(TRACKERS_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
+                .newCall(request).execute().use { response ->
+                    if (response.isSuccessful) response.body.string() else {
+                        Timber.w("Phantom trackers: HTTP ${response.code}")
+                        null
+                    }
+                }
+        } catch (e: IOException) {
+            Timber.w("Phantom trackers: ${e.message ?: e.javaClass.simpleName}")
+            null
+        }
+    }
+
     private fun url(path: String): HttpUrl? = base?.newBuilder()?.addPathSegments(path)?.build()
 
     private fun execute(request: Request.Builder?): UploadOutcome = if (request == null) {
@@ -79,6 +101,7 @@ class CaptureUploadClient(
 
     companion object {
         private val NDJSON = "application/x-ndjson".toMediaType()
+        private const val TRACKERS_TIMEOUT_SECONDS = 5L
 
         private val defaultClient: OkHttpClient by lazy {
             OkHttpClient.Builder()

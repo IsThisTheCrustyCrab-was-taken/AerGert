@@ -23,7 +23,7 @@ class CtfManualScanWiringTest {
         assertTrue("Finish onboarding before this device validation", SharedPrefs.onBoardingCompleted)
         val originalLocation = SharedPrefs.useLocationInTrackingDetection
         val previousIds = app.scanRepository.allScans.map { it.scanId }.toSet()
-        val previousBeacons = app.beaconRepository.getDeviceBeacons(PhantomTracker.ADDRESS).size
+        val previousBeacons = app.beaconRepository.getDeviceBeacons(PHANTOM_ADDRESS).size
         SharedPrefs.useLocationInTrackingDetection = false
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -44,7 +44,7 @@ class CtfManualScanWiringTest {
                 }
                 assertEquals(0, first.noDevicesFound)
                 assertNotNull(first.endDate)
-                assertNull(app.beaconRepository.getDeviceBeacons(PhantomTracker.ADDRESS)
+                assertNull(app.beaconRepository.getDeviceBeacons(PHANTOM_ADDRESS)
                     .single { it.receivedAt == first.endDate }.locationId)
 
                 // A second manual scan shares the existing foreground radio session.
@@ -64,7 +64,7 @@ class CtfManualScanWiringTest {
                     it.scanId !in previousIds && it.isManual
                 })
                 assertEquals(previousBeacons + 2,
-                    app.beaconRepository.getDeviceBeacons(PhantomTracker.ADDRESS).size)
+                    app.beaconRepository.getDeviceBeacons(PHANTOM_ADDRESS).size)
             }
         } finally {
             SharedPrefs.useLocationInTrackingDetection = originalLocation

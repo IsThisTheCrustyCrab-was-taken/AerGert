@@ -162,6 +162,9 @@ data class BaseDevice(
         DeviceType.SAMSUNG_TRACKER -> SamsungTracker(deviceId)
         DeviceType.SAMSUNG_FIND_MY_MOBILE -> SamsungFindMyMobile(deviceId)
         DeviceType.GOOGLE_FIND_MY_NETWORK -> GoogleFindMyNetwork(deviceId)
+        DeviceType.BUTTPLUG -> de.seemoo.at_tracking_detection.database.models.device.types.ButtPlug(deviceId)
+        DeviceType.SAMSUNG_SMART_FRIDGE -> de.seemoo.at_tracking_detection.database.models.device.types.SmartFridge(deviceId)
+        DeviceType.SCHWERER_GUSTAV -> de.seemoo.at_tracking_detection.database.models.device.types.SchwererGustav(deviceId)
         else -> {
             // For backwards compatibility
             if (payloadData?.and(0x10)?.toInt() != 0 && connectable == true) {

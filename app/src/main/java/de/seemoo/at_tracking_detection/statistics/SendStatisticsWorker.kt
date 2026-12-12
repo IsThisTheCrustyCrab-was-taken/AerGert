@@ -24,7 +24,7 @@ class SendStatisticsWorker @AssistedInject constructor(
 
     companion object {
         internal fun researchDevices(devices: List<DeviceBeaconNotification>) =
-            devices.filterNot { it.address == de.seemoo.at_tracking_detection.detection.PhantomTracker.ADDRESS }
+            devices.filterNot { de.seemoo.at_tracking_detection.detection.PhantomTracker.isPhantom(it.address) }
     }
 
     override suspend fun doWork(): Result {

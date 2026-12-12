@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:tint="?attr/colorControlNormal"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <!-- Schwerer Gustav, side view. One path per shape: overlapping shapes in one path can cancel out and leave holes. -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M115,158.7L242.9,80.2L236.9,69.8L105,141.3Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M233.5,87.9L243.9,81.9L235.9,68.1L225.5,74.1Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M72,168L72,130L84,118L148,118L176,152L176,168Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12,192L12,178L36,166L220,166L244,178L244,192Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M14,190L110,190L110,206L14,206Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M146,190L242,190L242,206L146,206Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M8,224L248,224L248,231L8,231Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M15,211a10,10 0,1 0,20 0a10,10 0,1 0,-20 0Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M39,211a10,10 0,1 0,20 0a10,10 0,1 0,-20 0Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M65,211a10,10 0,1 0,20 0a10,10 0,1 0,-20 0Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M89,211a10,10 0,1 0,20 0a10,10 0,1 0,-20 0Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M147,211a10,10 0,1 0,20 0a10,10 0,1 0,-20 0Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M171,211a10,10 0,1 0,20 0a10,10 0,1 0,-20 0Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M197,211a10,10 0,1 0,20 0a10,10 0,1 0,-20 0Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M221,211a10,10 0,1 0,20 0a10,10 0,1 0,-20 0Z" />
+</vector>

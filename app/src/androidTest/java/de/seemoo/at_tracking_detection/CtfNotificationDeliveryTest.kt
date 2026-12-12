@@ -38,7 +38,7 @@ class CtfNotificationDeliveryTest {
         val beacons = BeaconRepository(database.beaconDao())
         val scans = ScanRepository(database.scanDao())
         val notifications = NotificationRepository(database.notificationDao())
-        val recorder = PhantomTracker(database, devices, beacons)
+        val recorder = PhantomTracker(database, devices, beacons, FixedPhantomSource)
         val compat = NotificationManagerCompat.from(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         val service = NotificationService(compat, NotificationBuilder(context), NotificationViewModel(notifications))
@@ -81,16 +81,16 @@ class CtfNotificationDeliveryTest {
                 val persisted = row.copy(scanId = scans.insert(row).toInt())
                 recorder.recordScan(persisted, true, false, locationId)
                 // A new recorder instance must still deduplicate by persistent scan identity.
-                PhantomTracker(database, devices, beacons).recordScan(
+                PhantomTracker(database, devices, beacons, FixedPhantomSource).recordScan(
                     persisted.copy(endDate = at.plusSeconds(1)), true, false, locationId)
             }
             record(0)
             assertEquals(0, detect())
             assertTrue(notifications.getAllNotifications().isEmpty())
             for (index in 1..3) record(index)
-            assertEquals(4, beacons.getDeviceBeacons(PhantomTracker.ADDRESS).size)
+            assertEquals(4, beacons.getDeviceBeacons(PHANTOM_ADDRESS).size)
 
-            val phantom = requireNotNull(devices.getDevice(PhantomTracker.ADDRESS))
+            val phantom = requireNotNull(devices.getDevice(PHANTOM_ADDRESS))
             val genuine = phantom.copy(deviceId = 0, address = "02:43:54:46:10:02", uniqueId = "ctf-delivery-fixture")
             devices.insert(genuine)
             beacons.getDeviceBeacons(phantom.address).forEach {
@@ -98,7 +98,7 @@ class CtfNotificationDeliveryTest {
             }
             assertEquals(1, detect())
             val saved = notifications.getAllNotifications().single()
-            assertEquals(PhantomTracker.ADDRESS, saved.deviceAddress)
+            assertEquals(PHANTOM_ADDRESS, saved.deviceAddress)
             val deadline = SystemClock.elapsedRealtime() + 5000
             while (manager.activeNotifications.none {
                     it.tag == NotificationService.TRACKING_NOTIFICATION_TAG && it.id == saved.notificationId

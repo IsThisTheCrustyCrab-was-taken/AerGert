@@ -20,7 +20,7 @@ class CtfPermanentScanWiringTest {
         assertFalse("Enable background scanning for this device validation",
             SharedPrefs.deactivateBackgroundScanning)
         val previousIds = app.scanRepository.allScans.map { it.scanId }.toSet()
-        val previousBeacons = app.beaconRepository.getDeviceBeacons(PhantomTracker.ADDRESS).size
+        val previousBeacons = app.beaconRepository.getDeviceBeacons(PHANTOM_ADDRESS).size
         try {
             PermanentBluetoothScanner.scan()
             SystemClock.sleep(1500)
@@ -36,10 +36,10 @@ class CtfPermanentScanWiringTest {
             1, recorded().size)
         val scan = recorded().single()
         assertNotNull(scan.endDate)
-        val beacon = app.beaconRepository.getDeviceBeacons(PhantomTracker.ADDRESS)
+        val beacon = app.beaconRepository.getDeviceBeacons(PHANTOM_ADDRESS)
             .single { it.receivedAt == scan.endDate }
         assertEquals(previousBeacons + 1,
-            app.beaconRepository.getDeviceBeacons(PhantomTracker.ADDRESS).size)
+            app.beaconRepository.getDeviceBeacons(PHANTOM_ADDRESS).size)
         // A second stop must not create another observation/window.
         PermanentBluetoothScanner.stopPermanentScan()
         SystemClock.sleep(500)

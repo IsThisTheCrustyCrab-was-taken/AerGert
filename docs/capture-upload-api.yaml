@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
-  title: Capture mode debug upload
+  title: Capture mode debug upload and demo trackers
   version: "1"
   description: |
     Receives raw capture-mode recordings from **debug builds** of the app, for offline
-    algorithm work on real data (see `docs/capture-evaluation.md`).
+    algorithm work on real data (see `docs/capture-evaluation.md`), and tells the app which
+    demo "phantom" trackers to pretend it saw (see *Demo phantom trackers* below).
 
     ## Client behaviour (what the app does)
 
@@ -59,6 +60,37 @@ info:
       --data-binary @s12.ndjson.gz
     ```
 
+    ## Demo phantom trackers
+
+    For the live demo, the app does not detect phantom trackers on its own any more. At the end of
+    every scan that the platform accepted (manual, background and permanent scans, including scans
+    that found no real devices), the app calls `GET /v1/devices/{deviceId}/trackers` and records one
+    observation of every tracker in the answer: a device row (created on first sight) and one
+    beacon with the given `rssi`, at the scan's end time and, if available, the phone's location.
+
+    - Same server, token and `deviceId` as the upload: `CAPTURE_UPLOAD_URL`, `CAPTURE_UPLOAD_TOKEN`,
+      debug builds only. `CAPTURE_UPLOAD_ENABLED=false` does **not** turn it off.
+    - Toggling is entirely server side: whatever the answer lists is "seen" in that scan; a tracker
+      that is left out is simply not seen. `[]` means no phantoms.
+    - Any error (no server configured, network error, timeout of 5 s, non-`2xx`, unreadable JSON)
+      records nothing for that scan and is not retried. Each scan is recorded at most once.
+    - Only phantom trackers can raise tracking warnings (CTF rule). The app's normal rules decide
+      when: with the default *low* sensitivity a tracker must be seen in at least 3 scans spanning
+      at least 2 hours (60 min on *medium*, 30 min on *high*), and, if the app uses location, in
+      at least 4 different places (3 medium, 2 high). Then 8 h (4 h, 2 h) between warnings for
+      the same tracker. Background scans run roughly every 15 minutes.
+    - Phantom trackers never appear in the live list of the manual scan screen (that list only
+      shows real advertisements). They appear in the device lists, the map and in warnings.
+    - Phantoms are kept out of the research data donation.
+
+    Minimal server: keep a list of trackers with an `enabled` flag in memory and answer with the
+    enabled ones. The `/v1/admin/...` endpoints below are a suggestion for flipping them during
+    the demo; the app never calls them.
+
+    This server also lets a client set the whole list for one phone (`PUT` on the same path; that
+    phone then gets exactly this list instead of the enabled ones, until `DELETE`), and lists the
+    device IDs it knows (`GET /v1/devices`). The app never calls these either.
+
 servers:
   - url: https://capture.home.example/
     description: |
@@ -86,6 +118,149 @@ paths:
                 properties:
                   status: { type: string, const: ok }
         "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /v1/devices:
+    get:
+      operationId: listDevices
+      summary: "(Server only) Every device ID the server knows, most recently active first"
+      description: |
+        Not called by the app. A device is known once it uploaded a session, asked for its trackers
+        since the server started, or has its own tracker list.
+      responses:
+        "200":
+          description: The known devices.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Device" }
+              example:
+                - { deviceId: 3f1c2a9e-8b7d-4c6e-9f00-1a2b3c4d5e6f, sessions: 4, lastUploadAt: 1765400000000,
+                    lastTrackersAt: 1765403600000, ownTrackers: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /v1/devices/{deviceId}/trackers:
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        description: Same installation ID as in the upload URL.
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getTrackers
+      summary: Phantom trackers this phone should "see" in the scan that just ended
+      description: |
+        Called once at the end of every accepted scan, so answer fast (the app gives up after 5 s).
+        Each entry is recorded as one observation. The same `type` + `id` is the same device across
+        scans and app restarts; a different `id` is a separate device of the same type.
+
+        This server answers with the phone's own list if one was set with `setTrackers`, otherwise
+        with the enabled demo trackers (`/v1/admin/trackers`).
+      responses:
+        "200":
+          description: The trackers to record for this scan. An empty array records nothing.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PhantomTracker" }
+              example:
+                - { type: AIRTAG, rssi: -58 }
+                - { type: SAMSUNG_SMART_FRIDGE, id: kitchen, rssi: -71, name: "Fridge of Doom" }
+                - { type: SCHWERER_GUSTAV, rssi: -42 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      operationId: setTrackers
+      summary: "(Server only) Set the phantom trackers this phone gets from its next scan on"
+      description: |
+        Not called by the app. Replaces this phone's own list: `getTrackers` then answers with
+        exactly this list (`[]`: no phantoms) instead of the enabled demo trackers, until
+        `clearTrackers`. The device doesn't have to be known yet. Types are matched
+        case-insensitively and stored upper-case. An unknown type, or the same `type` + `id`
+        twice (the app would see one device), is `400`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 100
+              items: { $ref: "#/components/schemas/PhantomTracker" }
+            example:
+              - { type: AIRTAG, rssi: -58 }
+              - { type: AIRTAG, id: "2", rssi: -60, name: "AirTag 2" }
+      responses:
+        "200":
+          description: The list as `getTrackers` now answers it.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PhantomTracker" }
+        "400": { description: Not a valid list. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    delete:
+      operationId: clearTrackers
+      summary: "(Server only) Drop this phone's own list: back to the enabled demo trackers"
+      description: Not called by the app. Also `204` if the phone had no list of its own.
+      responses:
+        "204": { description: Dropped. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /v1/admin/trackers:
+    get:
+      operationId: listDemoTrackers
+      summary: "(Server only, suggestion) List all configured demo trackers with their switch"
+      description: Not called by the app. For the operator's script or page during the demo.
+      responses:
+        "200":
+          description: Every configured tracker, enabled or not.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DemoTracker" }
+              example:
+                - { key: airtag, enabled: true, tracker: { type: AIRTAG, rssi: -58 } }
+                - { key: tile, enabled: false, tracker: { type: TILE, rssi: -66 } }
+                - { key: smarttag, enabled: false, tracker: { type: SAMSUNG_TRACKER, rssi: -62 } }
+                - { key: chipolo, enabled: false, tracker: { type: CHIPOLO, rssi: -70 } }
+                - { key: google, enabled: false, tracker: { type: GOOGLE_FIND_MY_NETWORK, rssi: -64 } }
+                - { key: plug, enabled: false, tracker: { type: BUTTPLUG, rssi: -35 } }
+                - { key: fridge, enabled: false, tracker: { type: SAMSUNG_SMART_FRIDGE, id: kitchen, rssi: -71 } }
+                - { key: gustav, enabled: false, tracker: { type: SCHWERER_GUSTAV, rssi: -42, name: "Dora's big brother" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /v1/admin/trackers/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: toggleDemoTracker
+      summary: "(Server only, suggestion) Switch one demo tracker on or off, or change its signal"
+      description: |
+        Not called by the app. Takes effect with the next scan that ends; the app keeps the
+        observations it already recorded.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                rssi: { type: integer, maximum: 0 }
+            example: { enabled: true }
+      responses:
+        "200":
+          description: The tracker after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DemoTracker" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No tracker with that key. }
 
   /v1/devices/{deviceId}/sessions/{sessionId}:
     parameters:
@@ -150,6 +325,73 @@ components:
       description: Missing or wrong token. The app stops the current upload run.
 
   schemas:
+    PhantomTracker:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          description: |
+            Device type, matched case-insensitively against the app's `DeviceType` names. Entries
+            with an unknown type are skipped. `BUTTPLUG`, `SAMSUNG_SMART_FRIDGE` and
+            `SCHWERER_GUSTAV` exist only for this demo.
+          enum:
+            - AIRTAG
+            - FIND_MY
+            - AIRPODS
+            - APPLE
+            - TILE
+            - CHIPOLO
+            - PEBBLEBEE
+            - SAMSUNG_TRACKER
+            - SAMSUNG_FIND_MY_MOBILE
+            - GOOGLE_FIND_MY_NETWORK
+            - UNKNOWN
+            - BUTTPLUG
+            - SAMSUNG_SMART_FRIDGE
+            - SCHWERER_GUSTAV
+        id:
+          type: string
+          default: ""
+          description: |
+            Identity within the type. Omit it for one device per type; use different ids for
+            several devices of one type. The app derives a stable fake address `02:43:54:xx:xx:xx`
+            from `type` + `id`, so renaming the id creates a new device.
+        rssi:
+          type: integer
+          default: -65
+          maximum: 0
+          description: Signal strength in dBm stored with the observation (-30 is very close, -90 far away).
+        name:
+          type: [string, "null"]
+          description: Display name in the app instead of the type's default name (e.g. "Schwerer Gustav 12").
+
+    Device:
+      type: object
+      description: "A device ID the server knows (not used by the app)."
+      required: [deviceId, sessions, lastUploadAt, lastTrackersAt, ownTrackers]
+      properties:
+        deviceId: { type: string, format: uuid }
+        sessions: { type: integer, description: Uploaded sessions stored for it. }
+        lastUploadAt:
+          type: [integer, "null"]
+          format: int64
+          description: Epoch milliseconds of its newest stored upload.
+        lastTrackersAt:
+          type: [integer, "null"]
+          format: int64
+          description: Epoch milliseconds of its last `getTrackers` since the server started.
+        ownTrackers: { type: boolean, description: "Whether it has its own list (`setTrackers`)." }
+
+    DemoTracker:
+      type: object
+      description: "Server-side catalog entry (suggestion, not used by the app)."
+      required: [key, enabled, tracker]
+      properties:
+        key: { type: string, description: Short handle for the admin endpoint. }
+        enabled: { type: boolean, description: "Whether `getTrackers` currently lists it." }
+        tracker: { $ref: "#/components/schemas/PhantomTracker" }
+
     HeaderRecord:
       type: object
       required: [type, formatVersion, deviceId, createdAt, app, phone, filterSet, processingParams]

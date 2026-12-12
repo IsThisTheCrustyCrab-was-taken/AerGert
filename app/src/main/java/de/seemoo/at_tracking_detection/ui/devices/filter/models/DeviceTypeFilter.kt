@@ -13,8 +13,10 @@ class DeviceTypeFilter(initialDeviceTypes: Set<DeviceType>) : Filter() {
     }
 
     override fun apply(baseDevices: List<BaseDevice>): List<BaseDevice> {
+        // Demo-only types have no filter chip (they are not in DeviceManager.devices), so they
+        // could never be selected: always show them.
         return baseDevices.filter {
-            deviceTypes.contains(it.deviceType)
+            it.deviceType?.isPhantomOnly == true || deviceTypes.contains(it.deviceType)
         }
     }
 

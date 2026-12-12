@@ -5,6 +5,7 @@ import de.seemoo.at_tracking_detection.database.models.device.types.AirPods
 import de.seemoo.at_tracking_detection.database.models.device.types.AirTag
 import de.seemoo.at_tracking_detection.database.models.device.types.AppleDevice
 import de.seemoo.at_tracking_detection.database.models.device.types.AppleFindMy
+import de.seemoo.at_tracking_detection.database.models.device.types.ButtPlug
 import de.seemoo.at_tracking_detection.database.models.device.types.Chipolo
 import de.seemoo.at_tracking_detection.database.models.device.types.GoogleFindMyNetwork
 import de.seemoo.at_tracking_detection.database.models.device.types.GoogleFindMyNetworkType
@@ -12,6 +13,8 @@ import de.seemoo.at_tracking_detection.database.models.device.types.PebbleBee
 import de.seemoo.at_tracking_detection.database.models.device.types.SamsungFindMyMobile
 import de.seemoo.at_tracking_detection.database.models.device.types.SamsungTracker
 import de.seemoo.at_tracking_detection.database.models.device.types.SamsungTrackerType
+import de.seemoo.at_tracking_detection.database.models.device.types.SchwererGustav
+import de.seemoo.at_tracking_detection.database.models.device.types.SmartFridge
 import de.seemoo.at_tracking_detection.database.models.device.types.Tile
 import de.seemoo.at_tracking_detection.database.models.device.types.Unknown
 import de.seemoo.at_tracking_detection.ui.scan.ScanResultWrapper
@@ -29,7 +32,15 @@ enum class DeviceType {
     PEBBLEBEE,
     SAMSUNG_TRACKER,
     SAMSUNG_FIND_MY_MOBILE,
-    GOOGLE_FIND_MY_NETWORK;
+    GOOGLE_FIND_MY_NETWORK,
+
+    // Demo-only phantom devices, only ever recorded from the demo server's /trackers list (PhantomTracker)
+    BUTTPLUG,
+    SAMSUNG_SMART_FRIDGE,
+    SCHWERER_GUSTAV;
+
+    val isPhantomOnly: Boolean
+        get() = this == BUTTPLUG || this == SAMSUNG_SMART_FRIDGE || this == SCHWERER_GUSTAV
 
     companion object  {
         fun userReadableNameDefault(deviceType: DeviceType): String {
@@ -45,6 +56,9 @@ enum class DeviceType {
                 SAMSUNG_TRACKER -> SamsungTracker.defaultDeviceName
                 SAMSUNG_FIND_MY_MOBILE -> SamsungFindMyMobile.defaultDeviceName
                 GOOGLE_FIND_MY_NETWORK -> GoogleFindMyNetwork.defaultDeviceName
+                BUTTPLUG -> ButtPlug.defaultDeviceName
+                SAMSUNG_SMART_FRIDGE -> SmartFridge.defaultDeviceName
+                SCHWERER_GUSTAV -> SchwererGustav.defaultDeviceName
             }
         }
 
@@ -62,6 +76,9 @@ enum class DeviceType {
                 SAMSUNG_TRACKER -> getSamsungDrawable(wrappedScanResult)
                 SAMSUNG_FIND_MY_MOBILE -> R.drawable.ic_baseline_device_unknown_24
                 GOOGLE_FIND_MY_NETWORK -> getGoogleDrawable(wrappedScanResult)
+                BUTTPLUG -> R.drawable.ic_phantom_buttplug
+                SAMSUNG_SMART_FRIDGE -> R.drawable.ic_phantom_smart_fridge
+                SCHWERER_GUSTAV -> R.drawable.ic_phantom_schwerer_gustav
             }
         }
 
@@ -132,6 +149,9 @@ enum class DeviceType {
             SAMSUNG_TRACKER -> SamsungTracker.numberOfHoursToBeConsideredForTrackingDetection
             SAMSUNG_FIND_MY_MOBILE -> SamsungFindMyMobile.numberOfHoursToBeConsideredForTrackingDetection
             GOOGLE_FIND_MY_NETWORK -> GoogleFindMyNetwork.numberOfHoursToBeConsideredForTrackingDetection
+            BUTTPLUG -> ButtPlug.numberOfHoursToBeConsideredForTrackingDetection
+            SAMSUNG_SMART_FRIDGE -> SmartFridge.numberOfHoursToBeConsideredForTrackingDetection
+            SCHWERER_GUSTAV -> SchwererGustav.numberOfHoursToBeConsideredForTrackingDetection
         }
     }
 
@@ -148,6 +168,9 @@ enum class DeviceType {
             SAMSUNG_TRACKER -> SamsungTracker.numberOfLocationsToBeConsideredForTrackingDetectionLow
             SAMSUNG_FIND_MY_MOBILE -> SamsungFindMyMobile.numberOfLocationsToBeConsideredForTrackingDetectionLow
             GOOGLE_FIND_MY_NETWORK -> GoogleFindMyNetwork.numberOfLocationsToBeConsideredForTrackingDetectionLow
+            BUTTPLUG -> ButtPlug.numberOfLocationsToBeConsideredForTrackingDetectionLow
+            SAMSUNG_SMART_FRIDGE -> SmartFridge.numberOfLocationsToBeConsideredForTrackingDetectionLow
+            SCHWERER_GUSTAV -> SchwererGustav.numberOfLocationsToBeConsideredForTrackingDetectionLow
         }
     }
 
@@ -164,6 +187,9 @@ enum class DeviceType {
             SAMSUNG_TRACKER -> SamsungTracker.numberOfLocationsToBeConsideredForTrackingDetectionMedium
             SAMSUNG_FIND_MY_MOBILE -> SamsungFindMyMobile.numberOfLocationsToBeConsideredForTrackingDetectionMedium
             GOOGLE_FIND_MY_NETWORK -> GoogleFindMyNetwork.numberOfLocationsToBeConsideredForTrackingDetectionMedium
+            BUTTPLUG -> ButtPlug.numberOfLocationsToBeConsideredForTrackingDetectionMedium
+            SAMSUNG_SMART_FRIDGE -> SmartFridge.numberOfLocationsToBeConsideredForTrackingDetectionMedium
+            SCHWERER_GUSTAV -> SchwererGustav.numberOfLocationsToBeConsideredForTrackingDetectionMedium
         }
     }
 
@@ -180,6 +206,9 @@ enum class DeviceType {
             SAMSUNG_TRACKER -> SamsungTracker.numberOfLocationsToBeConsideredForTrackingDetectionHigh
             SAMSUNG_FIND_MY_MOBILE -> SamsungFindMyMobile.numberOfLocationsToBeConsideredForTrackingDetectionHigh
             GOOGLE_FIND_MY_NETWORK -> GoogleFindMyNetwork.numberOfLocationsToBeConsideredForTrackingDetectionHigh
+            BUTTPLUG -> ButtPlug.numberOfLocationsToBeConsideredForTrackingDetectionHigh
+            SAMSUNG_SMART_FRIDGE -> SmartFridge.numberOfLocationsToBeConsideredForTrackingDetectionHigh
+            SCHWERER_GUSTAV -> SchwererGustav.numberOfLocationsToBeConsideredForTrackingDetectionHigh
         }
     }
 
@@ -195,7 +224,10 @@ enum class DeviceType {
             TILE -> TrackingNetwork.TILE
             CHIPOLO -> TrackingNetwork.CHIPOLO
             PEBBLEBEE -> TrackingNetwork.PEBBLEBEE
-            UNKNOWN -> TrackingNetwork.UNKNOWN
+            UNKNOWN,
+            BUTTPLUG,
+            SAMSUNG_SMART_FRIDGE,
+            SCHWERER_GUSTAV -> TrackingNetwork.UNKNOWN
         }
     }
 }

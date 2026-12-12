@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Demo-only phantom trackers (PhantomTracker). Not translated on purpose. -->
+<resources>
+    <string name="buttplug_default_name" translatable="false">Bluetooth Butt Plug</string>
+    <string name="device_name_buttplug" translatable="false">Butt Plug %s</string>
+    <string name="explanation_buttplug" translatable="false">Please note:\nThis device reports its position with alarming enthusiasm.\nIf it has followed you for hours, please check your pockets, your bag, and your life choices.</string>
+
+    <string name="smart_fridge_default_name" translatable="false">Samsung Smart Fridge</string>
+    <string name="device_name_smart_fridge" translatable="false">Smart Fridge %s</string>
+    <string name="explanation_smart_fridge" translatable="false">Please note:\nThis smart fridge weighs about 130 kg and needs a power outlet.\nIf it has been following you around town, someone is very committed to tracking you. It also knows you are out of milk.</string>
+
+    <string name="schwerer_gustav_default_name" translatable="false">Schwerer Gustav (80 cm railway gun)</string>
+    <string name="device_name_schwerer_gustav" translatable="false">Schwerer Gustav %s</string>
+    <string name="explanation_schwerer_gustav" translatable="false">Please note:\nThis 1,350 tonne railway gun needs a double track, a crew of about 4,000 and several weeks to set up.\nIf it is following you, it is probably not very discreet about it. Look around. Then look up.</string>
+</resources>

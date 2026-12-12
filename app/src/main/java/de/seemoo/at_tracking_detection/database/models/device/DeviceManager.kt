@@ -120,6 +120,9 @@ object DeviceManager {
             DeviceType.SAMSUNG_TRACKER -> SamsungTracker.websiteManufacturer
             DeviceType.SAMSUNG_FIND_MY_MOBILE -> SamsungFindMyMobile.websiteManufacturer
             DeviceType.GOOGLE_FIND_MY_NETWORK -> GoogleFindMyNetwork.websiteManufacturer
+            DeviceType.BUTTPLUG -> de.seemoo.at_tracking_detection.database.models.device.types.ButtPlug.websiteManufacturer
+            DeviceType.SAMSUNG_SMART_FRIDGE -> de.seemoo.at_tracking_detection.database.models.device.types.SmartFridge.websiteManufacturer
+            DeviceType.SCHWERER_GUSTAV -> de.seemoo.at_tracking_detection.database.models.device.types.SchwererGustav.websiteManufacturer
         }
     }
 

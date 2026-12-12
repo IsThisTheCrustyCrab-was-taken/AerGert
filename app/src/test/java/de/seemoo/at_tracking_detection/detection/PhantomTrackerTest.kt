@@ -49,6 +49,12 @@ class PhantomTrackerTest {
     private lateinit var beacons: BeaconRepository
     private lateinit var service: NotificationService
     private lateinit var phantom: PhantomTracker
+    private var serverTrackers: List<PhantomTrackerSpec>? = listOf(PhantomTrackerSpec(DeviceType.AIRTAG))
+    private var fetches = 0
+    private val source = object : PhantomTrackerSource() {
+        override suspend fun fetch(): List<PhantomTrackerSpec>? { fetches++; return serverTrackers }
+    }
+    private val PHANTOM = PhantomTracker.addressFor(DeviceType.AIRTAG, "")
     private var now = LocalDateTime.of(2026, 11, 21, 12, 0)
     private val scanIds = mutableMapOf<LocalDateTime, Int>()
 
@@ -103,7 +109,7 @@ class PhantomTrackerTest {
         devices = DeviceRepository(deviceDao)
         beacons = BeaconRepository(beaconDao)
         service = NotificationService(manager, builder, notificationModel)
-        phantom = PhantomTracker(database, devices, beacons)
+        phantom = PhantomTracker(database, devices, beacons, source)
         scans = ScanRepository(scanDao)
         every { database.scanDao() } returns scanDao
         every { scanDao.scanWithId(any()) } answers { scanRows[firstArg()]?.copy() }
@@ -177,8 +183,8 @@ class PhantomTrackerTest {
         assertEquals(0, scan().noDevicesFound)
         observe()
         assertEquals(1, beaconRows.size)
-        assertEquals(now, devices.getDevice(PhantomTracker.ADDRESS)?.firstDiscovery)
-        assertFalse(requireNotNull(devices.getDevice(PhantomTracker.ADDRESS)).notificationSent)
+        assertEquals(now, devices.getDevice(PHANTOM)?.firstDiscovery)
+        assertFalse(requireNotNull(devices.getDevice(PHANTOM)).notificationSent)
         coVerify(exactly = 0) { notificationModel.insertToDb(any()) }
     }
 
@@ -201,36 +207,36 @@ class PhantomTrackerTest {
 
     @Test fun restartAndMultipleDaysPreserveIdentityAndMixedHistory() = runBlocking {
         observe(11)
-        val first = requireNotNull(devices.getDevice(PhantomTracker.ADDRESS))
+        val first = requireNotNull(devices.getDevice(PHANTOM))
         now = now.plusMinutes(20)
         observe()
-        phantom = PhantomTracker(database, devices, beacons)
+        phantom = PhantomTracker(database, devices, beacons, source)
         now = now.plusDays(2)
         observe(12)
-        val last = requireNotNull(devices.getDevice(PhantomTracker.ADDRESS))
+        val last = requireNotNull(devices.getDevice(PHANTOM))
         assertEquals(first.deviceId, last.deviceId)
         assertEquals(first.uniqueId, last.uniqueId)
         assertEquals(first.firstDiscovery, last.firstDiscovery)
         assertEquals(now, last.lastSeen)
         assertEquals(listOf(11, null, 12), beaconRows.map { it.locationId })
-        assertEquals(3, beacons.getDeviceBeacons(PhantomTracker.ADDRESS).size)
+        assertEquals(3, beacons.getDeviceBeacons(PHANTOM).size)
     }
 
     @Test fun stationaryScansKeepTheSameLocationAndDoNotMeetLocationCriteria() = runBlocking {
         repeat(4) { observe(42); now = now.plusHours(1) }
-        val device = requireNotNull(devices.getDevice(PhantomTracker.ADDRESS))
+        val device = requireNotNull(devices.getDevice(PHANTOM))
         assertFalse(TrackingDetectorWorker.throwNotification(device, true, beacons, now))
         assertTrue(TrackingDetectorWorker.throwNotification(device, false, beacons, now))
     }
 
     @Test fun noLocationUsesExistingDurationCountAndPreferenceRules() = runBlocking {
         observe()
-        var device = requireNotNull(devices.getDevice(PhantomTracker.ADDRESS))
+        var device = requireNotNull(devices.getDevice(PHANTOM))
         assertFalse(TrackingDetectorWorker.throwNotification(device, false, beacons, now))
         now = now.plusHours(1); observe()
         assertFalse(TrackingDetectorWorker.throwNotification(device, false, beacons, now))
         now = now.plusHours(1); observe()
-        device = requireNotNull(devices.getDevice(PhantomTracker.ADDRESS))
+        device = requireNotNull(devices.getDevice(PHANTOM))
         assertTrue(TrackingDetectorWorker.throwNotification(device, false, beacons, now))
         assertFalse(TrackingDetectorWorker.throwNotification(device, true, beacons, now))
         assertTrue(beaconRows.all { it.locationId == null })
@@ -238,11 +244,11 @@ class PhantomTrackerTest {
 
     @Test fun phantomAlertsOnlyAfterEvidenceAndPreservesCooldownAndRecency() = runBlocking {
         repeat(4) { observe(it + 1); now = now.plusHours(1) }
-        val device = requireNotNull(devices.getDevice(PhantomTracker.ADDRESS))
+        val device = requireNotNull(devices.getDevice(PHANTOM))
         assertTrue(TrackingDetectorWorker.throwNotification(device, true, beacons, now))
         service.sendTrackingNotification(device)
-        coVerify(exactly = 1) { notificationModel.insertToDb(PhantomTracker.ADDRESS) }
-        verify { builder.buildTrackingNotification(match { it.address == PhantomTracker.ADDRESS }, 77) }
+        coVerify(exactly = 1) { notificationModel.insertToDb(PHANTOM) }
+        verify { builder.buildTrackingNotification(match { it.address == PHANTOM }, 77) }
         verify { manager.notify(NotificationService.TRACKING_NOTIFICATION_TAG, 77, any()) }
         device.lastNotificationSent = now
         assertFalse(TrackingDetectorWorker.throwNotification(device, true, beacons, now.plusHours(1)))
@@ -254,9 +260,9 @@ class PhantomTrackerTest {
         repeat(4) { observe(it + 1); now = now.plusHours(1) }
         repeat(3) { index ->
             val address = "AA:BB:CC:DD:EE:0$index"
-            val genuine = requireNotNull(devices.getDevice(PhantomTracker.ADDRESS)).copy(address = address)
+            val genuine = requireNotNull(devices.getDevice(PHANTOM)).copy(address = address)
             devices.insert(genuine)
-            beaconRows.filter { it.deviceAddress == PhantomTracker.ADDRESS }.forEach {
+            beaconRows.filter { it.deviceAddress == PHANTOM }.forEach {
                 beacons.insert(it.copy(deviceAddress = address))
             }
             assertTrue(TrackingDetectorWorker.throwNotification(genuine, true, beacons, now))
@@ -274,18 +280,18 @@ class PhantomTrackerTest {
             beacons.getDeviceBeacons(address), emptyList(),
         )
         val genuine = row("AA:BB:CC:DD:EE:FF")
-        val synthetic = row(PhantomTracker.ADDRESS)
+        val synthetic = row(PHANTOM)
         val result = SendStatisticsWorker.researchDevices(listOf(genuine, synthetic))
         assertEquals(listOf(genuine), result)
         assertEquals(1, synthetic.beacons.size)
-        assertEquals(PhantomTracker.ADDRESS, beaconRows.single().deviceAddress)
+        assertEquals(PHANTOM, beaconRows.single().deviceAddress)
     }
 
     @Test fun persistentIdentitySurvivesChangedCompletionTimeAndTimestampCollisions() = runBlocking {
         val first = scan()
         phantom.recordScan(first, true, false, null)
         val retry = first.copy(endDate = now.plusSeconds(1))
-        PhantomTracker(database, devices, beacons).recordScan(retry, true, false, null)
+        PhantomTracker(database, devices, beacons, source).recordScan(retry, true, false, null)
         val other = first.copy(scanId = first.scanId + 1)
         scanRows[other.scanId] = other
         phantom.recordScan(other, true, false, null)
@@ -432,5 +438,59 @@ class PhantomTrackerTest {
         verify(exactly = 3) { manager.notify(any<String>(), any(), any()) }
         service.sendObserveTrackerNotification("AA:BB:CC:DD:EE:FF", "AIRTAG", 60, true)
         verify(exactly = 3) { manager.notify(any<String>(), any(), any()) }
+    }
+
+    @Test fun serverListDecidesWhichTrackersAreRecorded() = runBlocking {
+        serverTrackers = listOf(
+            PhantomTrackerSpec(DeviceType.SCHWERER_GUSTAV, rssi = -42, name = "Gustav"),
+            PhantomTrackerSpec(DeviceType.BUTTPLUG, rssi = -80),
+        )
+        observe(5)
+        val gustav = PhantomTracker.addressFor(DeviceType.SCHWERER_GUSTAV, "")
+        val plug = PhantomTracker.addressFor(DeviceType.BUTTPLUG, "")
+        assertEquals(setOf(gustav, plug), deviceRows.keys)
+        assertEquals(DeviceType.SCHWERER_GUSTAV, deviceRows[gustav]?.deviceType)
+        assertEquals("Gustav", deviceRows[gustav]?.name)
+        assertEquals(listOf(-42, -80), beaconRows.map { it.rssi })
+        assertTrue(beaconRows.all { it.locationId == 5 })
+        // Toggled off on the server: the next scan records only what is still listed.
+        serverTrackers = listOf(PhantomTrackerSpec(DeviceType.BUTTPLUG, rssi = -70))
+        now = now.plusMinutes(10); observe()
+        assertEquals(1, beacons.getDeviceBeacons(gustav).size)
+        assertEquals(2, beacons.getDeviceBeacons(plug).size)
+        assertTrue(PhantomTracker.allowsTrackingWarning(gustav))
+    }
+
+    @Test fun unreachableOrEmptyServerRecordsNothingAndAlreadyRecordedScansSkipTheRequest() = runBlocking {
+        serverTrackers = null
+        observe()
+        serverTrackers = emptyList()
+        observe()
+        assertTrue(beaconRows.isEmpty())
+        assertFalse(scanRows.values.single().phantomRecorded)
+        serverTrackers = listOf(PhantomTrackerSpec(DeviceType.AIRTAG))
+        observe()
+        observe()
+        assertEquals(1, beaconRows.size)
+        assertEquals(3, fetches)
+    }
+
+    @Test fun parsesServerResponse() {
+        val parsed = PhantomTracker.parseTrackers("""
+            [{"type": "airtag", "rssi": -42},
+             {"type": "SAMSUNG_SMART_FRIDGE", "id": "kitchen", "name": "Fridge", "rssi": -71, "extra": true},
+             {"type": "samsung_smart_fridge", "id": "garage"},
+             {"type": "airtag", "rssi": -50},
+             {"type": "teapot"}, {"rssi": -1}, 42]
+        """)
+        assertEquals(listOf(
+            PhantomTrackerSpec(DeviceType.AIRTAG, "", -42),
+            PhantomTrackerSpec(DeviceType.SAMSUNG_SMART_FRIDGE, "kitchen", -71, "Fridge"),
+            PhantomTrackerSpec(DeviceType.SAMSUNG_SMART_FRIDGE, "garage", PhantomTracker.DEFAULT_RSSI),
+        ), parsed)
+        assertNotEquals(parsed[1].address, parsed[2].address)
+        assertTrue(parsed.all { PhantomTracker.isPhantom(it.address) })
+        assertEquals(parsed[1].address, PhantomTracker.addressFor(DeviceType.SAMSUNG_SMART_FRIDGE, "kitchen"))
+        assertFalse(PhantomTracker.isPhantom("AA:BB:CC:DD:EE:FF"))
     }
 }
