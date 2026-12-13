@@ -4,7 +4,7 @@
 #
 # The one thing an APK cannot preconfigure is runtime permissions: install the APK any way and
 # open the app once; it then asks for the permissions it is missing.
-# Guide: docs/capture-deploy.md · Upload API: docs/capture-upload-api.yaml
+# Guide: docs/capture-deploy.md · Upload API: docs/api/capture-upload-api.yaml
 #
 # Empty value = not set. The same keys can be overridden per phone, see docs/capture-deploy.md.
 

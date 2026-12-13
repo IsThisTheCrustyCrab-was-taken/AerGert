@@ -6,7 +6,7 @@
         </trust-anchors>
     </base-config>
     <!-- Debuggable builds only: also trust user-installed CAs, so the capture upload can reach a
-         home server with a self-signed / local CA certificate (see docs/capture-upload-api.yaml). -->
+         home server with a self-signed / local CA certificate (see docs/api/capture-upload-api.yaml). -->
     <debug-overrides>
         <trust-anchors>
             <certificates src="user" />

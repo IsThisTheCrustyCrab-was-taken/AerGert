@@ -23,7 +23,7 @@ import java.security.MessageDigest
 
 /**
  * Uploads every processed capture session that was not uploaded yet to the debug server
- * (`docs/capture-upload-api.yaml`), one request per session, oldest first.
+ * (`docs/api/capture-upload-api.yaml`), one request per session, oldest first.
  *
  * Scheduled after each processed session (unmetered network only) and by *Upload now* on the
  * debug screen (any network). Does nothing unless [CaptureUploadConfig.isActive].

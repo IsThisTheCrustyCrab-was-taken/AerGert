@@ -21,7 +21,7 @@ Code referenced here:
 - Before every run note: date, time, place, recorder model and Android version, filter set version (shown on the debug screen), battery level.
 - After a series, **Export capture database** from the debug screen and keep the file together with the run log. Every session has its own salt, so hashes from different sessions cannot be compared. That is intended; all analysis is per session.
 - Disable *Delete all capture data* during a series. Raw data is deleted 48 h after processing (`rawRetentionMs`), so **export within 48 h** or raise the retention for the duration of the study.
-- Alternative to exporting: the **debug upload** sends every processed session to your own server once the phone is on Wi-Fi (debug builds only). Set URL and token in `capture_deploy.properties` before building, see `docs/capture-deploy.md`; phones then upload with no setup in the app. While it is on, raw data is kept until uploaded. API and body format: `docs/capture-upload-api.yaml`.
+- Alternative to exporting: the **debug upload** sends every processed session to your own server once the phone is on Wi-Fi (debug builds only). Set URL and token in `capture_deploy.properties` before building, see `docs/capture-deploy.md`; phones then upload with no setup in the app. While it is on, raw data is kept until uploaded. API and body format: `docs/api/capture-upload-api.yaml`.
 
 ---
 

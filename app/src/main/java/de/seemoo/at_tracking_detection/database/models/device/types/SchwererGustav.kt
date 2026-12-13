@@ -10,7 +10,7 @@ import de.seemoo.at_tracking_detection.database.models.device.DeviceType
 
 /**
  * Demo-only phantom device: never detected over Bluetooth (it is not in DeviceManager.devices), only
- * recorded when the demo server lists it (see PhantomTracker and docs/capture-upload-api.yaml).
+ * recorded when the demo server lists it (see PhantomTracker and docs/api/capture-upload-api.yaml).
  */
 class SchwererGustav(val id: Int) : Device() {
     override val imageResource: Int

@@ -5,7 +5,7 @@ import de.seemoo.at_tracking_detection.capture.deploy.DeployConfigStore
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 
 /**
- * Debug upload of raw capture recordings to our own server (API: `docs/capture-upload-api.yaml`).
+ * Debug upload of raw capture recordings to our own server (API: `docs/api/capture-upload-api.yaml`).
  *
  * Everything is fixed before deployment (see [de.seemoo.at_tracking_detection.capture.deploy.DeployConfig]):
  * it is active in a debug build with a server URL set, unless `CAPTURE_UPLOAD_ENABLED=false`.

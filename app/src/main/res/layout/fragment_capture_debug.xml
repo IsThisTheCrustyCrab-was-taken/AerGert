@@ -60,7 +60,7 @@
             android:layout_height="wrap_content"
             android:text="Delete all capture data" />
 
-        <!-- Debug upload (docs/capture-upload-api.yaml) -->
+        <!-- Debug upload (docs/api/capture-upload-api.yaml) -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
