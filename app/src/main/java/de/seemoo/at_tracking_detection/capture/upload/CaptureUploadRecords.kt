@@ -19,7 +19,7 @@ import java.util.zip.GZIPOutputStream
 data class UploadCounts(val locations: Int, val findings: Int, val samples: Int)
 
 /**
- * Converts capture rows into the NDJSON records of `docs/capture-upload-api.yaml` and writes the
+ * Converts capture rows into the NDJSON records of `docs/api/capture-upload-api.yaml` and writes the
  * gzip-compressed body. Pure JVM code so it can be unit tested.
  *
  * The session salt is deliberately left out: hashes only need to be consistent within a session.
@@ -157,6 +157,23 @@ object CaptureUploadRecords {
             val counts = UploadCounts(locations.size, findings.size, samples)
             line(end(counts))
             return counts
+        }
+    }
+
+    /**
+     * Body of one live scan upload (`PUT v1/devices/{deviceId}/scans/{timestampMillis}`): gzip NDJSON,
+     * one `location` line per fix, then one `sample` line per sample, and nothing else. Samples are
+     * sent before they are stored, so they have no row `id` yet and it is left out. Writes to
+     * [output] and closes it.
+     */
+    fun writeScanBody(output: OutputStream, locations: List<CaptureLocation>, samples: List<CaptureSample>) {
+        BufferedWriter(OutputStreamWriter(GZIPOutputStream(output), Charsets.UTF_8)).use { writer ->
+            fun line(record: JsonObject) {
+                gson.toJson(record, writer)
+                writer.write("\n")
+            }
+            locations.forEach { line(location(it)) }
+            samples.forEach { line(sample(it).apply { remove("id") }) }
         }
     }
 

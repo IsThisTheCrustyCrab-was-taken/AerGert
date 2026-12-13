@@ -6,12 +6,13 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** What happened to one request, mapped to the retry rules of `docs/capture-upload-api.yaml`. */
+/** What happened to one request, mapped to the retry rules of `docs/api/capture-upload-api.yaml`. */
 sealed interface UploadOutcome {
     val message: String
 
@@ -61,6 +62,19 @@ class CaptureUploadClient(
     )
 
     /**
+     * One live scan batch (`PUT v1/devices/{deviceId}/scans/{timestampMillis}`), see [LiveScanUploader].
+     * Gives up after [LIVE_TIMEOUT_SECONDS]: the next batch follows a few seconds later anyway.
+     */
+    fun putScan(deviceId: String, timestampMillis: Long, body: ByteArray, sha256Hex: String): UploadOutcome = execute(
+        url("v1/devices/$deviceId/scans/$timestampMillis")?.let { Request.Builder().url(it) }
+            ?.header("Content-Encoding", "gzip")
+            ?.header("X-Capture-Format-Version", CaptureUploadConfig.FORMAT_VERSION.toString())
+            ?.header("X-Content-SHA256", sha256Hex)
+            ?.put(body.toRequestBody(NDJSON)),
+        client = http.newBuilder().callTimeout(LIVE_TIMEOUT_SECONDS, TimeUnit.SECONDS).build(),
+    )
+
+    /**
      * Demo phantom trackers (`GET v1/devices/{deviceId}/trackers`): the JSON body on 2xx, else null.
      * Runs at the end of every scan, so it gives up quickly instead of retrying.
      */
@@ -96,10 +110,10 @@ class CaptureUploadClient(
 
     private fun url(path: String): HttpUrl? = base?.newBuilder()?.addPathSegments(path)?.build()
 
-    private fun execute(request: Request.Builder?): UploadOutcome = if (request == null) {
+    private fun execute(request: Request.Builder?, client: OkHttpClient = http): UploadOutcome = if (request == null) {
         UploadOutcome.Misconfigured("Invalid CAPTURE_UPLOAD_URL")
     } else try {
-        http.newCall(request.header("Authorization", "Bearer $token").build()).execute().use { response ->
+        client.newCall(request.header("Authorization", "Bearer $token").build()).execute().use { response ->
             val code = response.code
             when {
                 response.isSuccessful -> UploadOutcome.Success(code)
@@ -116,6 +130,7 @@ class CaptureUploadClient(
         private val NDJSON = "application/x-ndjson".toMediaType()
         /** Requests made at the end of a scan: phantom trackers and server messages. */
         private const val QUICK_TIMEOUT_SECONDS = 5L
+        private const val LIVE_TIMEOUT_SECONDS = 15L
 
         private val defaultClient: OkHttpClient by lazy {
             OkHttpClient.Builder()

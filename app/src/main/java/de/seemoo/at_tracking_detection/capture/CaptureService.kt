@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
 import de.seemoo.at_tracking_detection.capture.data.CaptureLocation
 import de.seemoo.at_tracking_detection.capture.data.CaptureRepository
+import de.seemoo.at_tracking_detection.capture.upload.LiveScanUploader
 import de.seemoo.at_tracking_detection.notifications.ServerMessages
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.worker.BackgroundWorkScheduler
@@ -67,6 +68,7 @@ class CaptureService : Service() {
     private lateinit var sessionManager: CaptureSessionManager
     private var scanner: CaptureScanner? = null
     private var locationTracker: CaptureLocationTracker? = null
+    private var liveUploader: LiveScanUploader? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -102,6 +104,7 @@ class CaptureService : Service() {
         }
         isCapturing = true
         acquireWakeLock()
+        liveUploader = LiveScanUploader(this, scope)
 
         loopJob = scope.launch {
             sessionManager.start()
@@ -127,6 +130,8 @@ class CaptureService : Service() {
 
     private suspend fun flushOnce() {
         val (samples, locations) = buffer.drain()
+        // Debug builds with upload on: send this batch to the server right away (see LiveScanUploader).
+        liveUploader?.offer(System.currentTimeMillis(), locations, samples)
         if (sessionManager.flush(samples, locations) != null) {
             sessionManager.context?.let { buffer.forgetSessionsOtherThan(it.sessionId) }
         }

@@ -81,4 +81,24 @@ class CaptureUploadRecordsTest {
         assertEquals(Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3)), first["rawAdvertisement"].asString)
         assertTrue(second.has("rawAdvertisement") && second["rawAdvertisement"].isJsonNull)
     }
+
+    @Test
+    fun `live scan body has locations then samples, samples without row ids`() {
+        val out = ByteArrayOutputStream()
+        CaptureUploadRecords.writeScanBody(
+            out,
+            locations = listOf(CaptureLocation(1, 12, 3_000, 52.5, 13.4, 5f, 1.5f)),
+            samples = listOf(sample(0, byteArrayOf(1, 2, 3)), sample(0, null)),
+        )
+        val lines = GZIPInputStream(out.toByteArray().inputStream()).bufferedReader().readText()
+            .trimEnd('\n').split("\n").map { JsonParser.parseString(it).asJsonObject }
+        assertEquals(listOf("location", "sample", "sample"), lines.map { it["type"].asString })
+        assertEquals(52.5, lines[0]["latitude"].asDouble, 0.0)
+        assertEquals(13.4, lines[0]["longitude"].asDouble, 0.0)
+        assertEquals(3_000L, lines[0]["timestampMillis"].asLong)
+        val samples = lines.drop(1)
+        assertTrue(samples.none { it.has("id") })
+        assertEquals(2_000L, samples[0]["timestampMillis"].asLong)
+        assertEquals(Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3)), samples[0]["rawAdvertisement"].asString)
+    }
 }
