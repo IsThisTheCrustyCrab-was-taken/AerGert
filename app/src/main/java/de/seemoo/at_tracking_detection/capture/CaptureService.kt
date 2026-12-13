@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
 import de.seemoo.at_tracking_detection.capture.data.CaptureLocation
 import de.seemoo.at_tracking_detection.capture.data.CaptureRepository
+import de.seemoo.at_tracking_detection.notifications.ServerMessages
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.worker.BackgroundWorkScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +59,7 @@ class CaptureService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loopJob: Job? = null
+    private var messagesJob: Job? = null
     private var isCapturing = false
     private var isCensus = false
 
@@ -114,6 +116,13 @@ class CaptureService : Service() {
                 flushOnce()
             }
         }
+        // Debug builds with a server: pick up server messages more often than scans end (see ServerMessages).
+        messagesJob = scope.launch {
+            while (isActive) {
+                ServerMessages.check(this@CaptureService)
+                delay(ServerMessages.CAPTURE_INTERVAL_MS)
+            }
+        }
     }
 
     private suspend fun flushOnce() {
@@ -126,6 +135,7 @@ class CaptureService : Service() {
 
     private fun stopCapture() {
         isCapturing = false
+        messagesJob?.cancel()
         scanner?.stop()
         locationTracker?.stop()
         scope.launch {
@@ -145,6 +155,7 @@ class CaptureService : Service() {
         // still close the session so its data gets processed.
         if (isCapturing) {
             isCapturing = false
+            messagesJob?.cancel()
             scanner?.stop()
             locationTracker?.stop()
             releaseWakeLock()

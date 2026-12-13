@@ -60,7 +60,10 @@ internal class PhantomScanSession(
                 discoveryDate = end, accuracy = fix.accuracy,
             ).first?.locationId
         }
-        if (recorded) app.backgroundWorkScheduler.scheduleTrackingDetector()
+        if (recorded) {
+            app.backgroundWorkScheduler.scheduleTrackingDetector()
+            de.seemoo.at_tracking_detection.notifications.ServerMessages.check(app)
+        }
     }
 
     private object SharedLocation {

@@ -346,6 +346,7 @@ object BackgroundBluetoothScanner {
                     )
                     ATTrackingDetectionApplication.getCurrentApp()?.phantomTracker
                         ?.recordScan(scan, started = true, failed = false, locationId = savedLocation?.locationId)
+                    de.seemoo.at_tracking_detection.notifications.ServerMessages.check(applicationContext)
                 }
             }
 

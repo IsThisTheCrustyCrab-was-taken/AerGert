@@ -367,6 +367,17 @@ object SharedPrefs {
             return id
         }
 
+    /** `cursor` of the last server message answer (see notifications/ServerMessages.kt); null before the first. */
+    var serverMessagesCursor: String?
+        get() {
+            return sharedPreferences.getString("server_messages_cursor", null)
+        }
+        set(value) {
+            sharedPreferences.edit {
+                if (value == null) remove("server_messages_cursor") else putString("server_messages_cursor", value)
+            }
+        }
+
     /** Result of the last debug upload run, shown on the capture debug screen. */
     var captureUploadStatus: String
         get() {

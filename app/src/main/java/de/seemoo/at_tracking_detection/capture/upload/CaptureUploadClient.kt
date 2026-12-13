@@ -64,19 +64,32 @@ class CaptureUploadClient(
      * Demo phantom trackers (`GET v1/devices/{deviceId}/trackers`): the JSON body on 2xx, else null.
      * Runs at the end of every scan, so it gives up quickly instead of retrying.
      */
-    fun trackers(deviceId: String): String? {
-        val url = url("v1/devices/$deviceId/trackers") ?: return null
+    fun trackers(deviceId: String): String? = getQuickly(url("v1/devices/$deviceId/trackers"), "Phantom trackers")
+
+    /**
+     * Server messages (`GET v1/devices/{deviceId}/messages?after=`): the JSON body on 2xx, else null.
+     * [after] is the `cursor` of the last answer, null on the first request. Gives up quickly like [trackers].
+     */
+    fun messages(deviceId: String, after: String?): String? = getQuickly(
+        base?.newBuilder()?.addPathSegments("v1/devices/$deviceId/messages")
+            ?.apply { if (after != null) addQueryParameter("after", after) }?.build(),
+        "Server messages",
+    )
+
+    /** GET with a [QUICK_TIMEOUT_SECONDS] limit: the body on 2xx, else null (logged as [what], never retried). */
+    private fun getQuickly(url: HttpUrl?, what: String): String? {
+        if (url == null) return null
         val request = Request.Builder().url(url).get().header("Authorization", "Bearer $token").build()
         return try {
-            http.newBuilder().callTimeout(TRACKERS_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
+            http.newBuilder().callTimeout(QUICK_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
                 .newCall(request).execute().use { response ->
                     if (response.isSuccessful) response.body.string() else {
-                        Timber.w("Phantom trackers: HTTP ${response.code}")
+                        Timber.w("$what: HTTP ${response.code}")
                         null
                     }
                 }
         } catch (e: IOException) {
-            Timber.w("Phantom trackers: ${e.message ?: e.javaClass.simpleName}")
+            Timber.w("$what: ${e.message ?: e.javaClass.simpleName}")
             null
         }
     }
@@ -101,7 +114,8 @@ class CaptureUploadClient(
 
     companion object {
         private val NDJSON = "application/x-ndjson".toMediaType()
-        private const val TRACKERS_TIMEOUT_SECONDS = 5L
+        /** Requests made at the end of a scan: phantom trackers and server messages. */
+        private const val QUICK_TIMEOUT_SECONDS = 5L
 
         private val defaultClient: OkHttpClient by lazy {
             OkHttpClient.Builder()
