@@ -4,6 +4,7 @@ import android.Manifest
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.content.Context
+import android.content.res.ColorStateList
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
@@ -21,11 +22,13 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
+import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
 import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.R
 import de.seemoo.at_tracking_detection.database.models.Location
 import de.seemoo.at_tracking_detection.databinding.FragmentDeviceMapBinding
+import de.seemoo.at_tracking_detection.ui.badapple.BadApplePlayer
 import de.seemoo.at_tracking_detection.util.MapUtils
 import de.seemoo.at_tracking_detection.util.Utility
 import de.seemoo.at_tracking_detection.util.risk.RiskLevelEvaluator
@@ -43,6 +46,8 @@ class DeviceMapFragment : Fragment() {
     private var deviceAddress: String? = null
 
     private var isLegendVisible = false
+
+    private var badApple: BadApplePlayer? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -103,6 +108,7 @@ class DeviceMapFragment : Fragment() {
         val map: MapView = view.findViewById(R.id.map)
 
         MapUtils.basicMapSetup(map)
+        setupBadApple(map)
 
         Utility.checkAndRequestPermission(Manifest.permission.ACCESS_FINE_LOCATION)
         viewModel.isMapLoading.postValue(true)
@@ -151,6 +157,27 @@ class DeviceMapFragment : Fragment() {
                 viewModel.isMapLoading.postValue(false)
             }
         }
+    }
+
+    private fun setupBadApple(map: MapView) {
+        val player = BadApplePlayer(requireContext(), requireActivity().window, map, viewLifecycleOwner.lifecycleScope) { state ->
+            renderAppleButton(state)
+        }
+        badApple = player
+        binding.appleFab.setOnClickListener { player.toggle() }
+        renderAppleButton(player.state)
+    }
+
+    private fun renderAppleButton(state: BadApplePlayer.State) {
+        val fab = binding.appleFab
+        val idle = state == BadApplePlayer.State.IDLE
+        fab.contentDescription = getString(if (idle) R.string.bad_apple_start else R.string.bad_apple_stop)
+        val background = if (idle) {
+            com.google.android.material.R.attr.colorPrimaryContainer
+        } else {
+            com.google.android.material.R.attr.colorTertiaryContainer
+        }
+        fab.backgroundTintList = ColorStateList.valueOf(MaterialColors.getColor(fab, background))
     }
 
     private fun handleWindowInsets() {
@@ -287,8 +314,15 @@ class DeviceMapFragment : Fragment() {
 
     override fun onPause() {
         super.onPause()
+        badApple?.stop("map paused")
         val map: MapView = view?.findViewById(R.id.map) ?: return
         map.onPause()
+    }
+
+    override fun onDestroyView() {
+        badApple?.stop("view destroyed")
+        badApple = null
+        super.onDestroyView()
     }
 
     fun setTitle() {

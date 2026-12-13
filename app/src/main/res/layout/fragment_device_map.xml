@@ -45,6 +45,26 @@
             android:visibility="@{vm.hideMapShowNoDevicesFoundInstead || vm.hideMapShowNoInternetInstead ? View.GONE : View.VISIBLE, default=visible}"
             />
 
+        <!-- Plays Bad Apple!! on the map; tapping again stops it and restores the map. -->
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/appleFab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="88dp"
+            android:minWidth="56dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:gravity="center"
+            android:text="@string/bad_apple_label"
+            android:textSize="24sp"
+            android:contentDescription="@string/bad_apple_start"
+            android:enabled="@{!vm.isMapLoading}"
+            app:backgroundTint="?attr/colorPrimaryContainer"
+            android:visibility="@{vm.hideMapShowNoDevicesFoundInstead || vm.hideMapShowNoInternetInstead ? View.GONE : View.VISIBLE, default=visible}"
+            />
+
         <View
             android:id="@+id/scrimOverlay"
             android:layout_width="match_parent"
