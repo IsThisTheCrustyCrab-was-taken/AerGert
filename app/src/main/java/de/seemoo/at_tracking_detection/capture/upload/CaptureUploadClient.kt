@@ -1,5 +1,6 @@
 package de.seemoo.at_tracking_detection.capture.upload
 
+import de.seemoo.at_tracking_detection.appusage.AppUsageUploadRecords
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -57,6 +58,15 @@ class CaptureUploadClient(
         url("v1/devices/$deviceId/sessions/$sessionId")?.let { Request.Builder().url(it) }
             ?.header("Content-Encoding", "gzip")
             ?.header("X-Capture-Format-Version", CaptureUploadConfig.FORMAT_VERSION.toString())
+            ?.header("X-Content-SHA256", sha256Hex)
+            ?.put(body.asRequestBody(NDJSON))
+    )
+
+    /** Replaces the app usage sessions of one local calendar day (`putAppUsageDay` in `docs/api/capture-upload-api.yaml`). */
+    fun putAppUsageDay(deviceId: String, day: String, body: File, sha256Hex: String): UploadOutcome = execute(
+        url("v1/devices/$deviceId/app-usage/$day")?.let { Request.Builder().url(it) }
+            ?.header("Content-Encoding", "gzip")
+            ?.header("X-App-Usage-Format-Version", AppUsageUploadRecords.FORMAT_VERSION.toString())
             ?.header("X-Content-SHA256", sha256Hex)
             ?.put(body.asRequestBody(NDJSON))
     )

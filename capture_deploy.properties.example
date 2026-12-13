@@ -1,6 +1,7 @@
 # Preconfigured capture mode for test phones: fill in, build the debug APK, install, done.
-# Copy to capture_deploy.properties (git-ignored). Only debug builds read it; release builds
-# never upload and never start capture on their own.
+# Copy to capture_deploy.properties (git-ignored). Debug builds read all keys. Release builds only
+# read the server for the app usage upload (URL, token, CA cert, APP_USAGE_UPLOAD_ENABLED); they
+# never upload capture recordings and never start capture on their own.
 #
 # The one thing an APK cannot preconfigure is runtime permissions: install the APK any way and
 # open the app once; it then asks for the permissions it is missing.
@@ -15,6 +16,9 @@ CAPTURE_UPLOAD_URL=https://capture.home.example/
 CAPTURE_UPLOAD_TOKEN=change-me
 # Upload processed sessions automatically on unmetered networks. Default: true when a URL is set.
 CAPTURE_UPLOAD_ENABLED=true
+# Upload recorded app usage to the same server, within seconds of an app being closed
+# (<URL>v1/devices/<deviceId>/app-usage/<day>). Default: true when a URL is set.
+APP_USAGE_UPLOAD_ENABLED=true
 # Optional: PEM file (path relative to the project root) with the CA of a self-signed/home server
 # certificate. Only the upload client trusts it. Checked at build time.
 CAPTURE_UPLOAD_CA_CERT=

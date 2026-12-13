@@ -19,5 +19,6 @@ object WorkerConstants {
     const val APP_USAGE_TRACKING_WORKER = "AppUsageTrackingWorker"
     // WorkManager's minimum periodic interval
     const val APP_USAGE_TRACKING_INTERVAL_MINUTES = 15L
+    const val APP_USAGE_UPLOAD_WORKER = "AppUsageUpload"
     const val KIND_DELAY = 1L
 }

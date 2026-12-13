@@ -102,6 +102,11 @@
 -keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
 -keep class * extends com.google.gson.reflect.TypeToken { *; }
 
+# App usage history (files/app_usage_history.json) is written and read with Gson by field name.
+# Without this, R8 renames the fields, so the stored history would no longer be readable after an
+# app update with different obfuscation.
+-keep class de.seemoo.at_tracking_detection.util.AppUsageTracker$AppUsageSession { <fields>; }
+
 # Ensure that the DeviceType class is not stripped or obfuscated
 -keep class de.seemoo.at_tracking_detection.database.models.device.DeviceType { *; }
 

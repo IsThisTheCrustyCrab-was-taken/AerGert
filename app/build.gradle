@@ -16,9 +16,11 @@ def apiProperties = new Properties()
 apiProperties.load(new FileInputStream(apiPropertiesFile))
 
 // Optional, git-ignored: preconfigured capture mode + upload server for test phones
-// (see capture_deploy.properties.example). Only debug builds get these values.
-def captureDeployKeys = ["CAPTURE_UPLOAD_URL", "CAPTURE_UPLOAD_TOKEN", "CAPTURE_UPLOAD_ENABLED",
+// (see capture_deploy.properties.example). Debug builds get all of these values; release builds
+// only get the server for the app usage upload (releaseDeployKeys and CAPTURE_UPLOAD_CA_CERT).
+def captureDeployKeys = ["CAPTURE_UPLOAD_URL", "CAPTURE_UPLOAD_TOKEN", "CAPTURE_UPLOAD_ENABLED", "APP_USAGE_UPLOAD_ENABLED",
                          "CAPTURE_AUTOSTART", "CAPTURE_SKIP_ONBOARDING"]
+def releaseDeployKeys = ["CAPTURE_UPLOAD_URL", "CAPTURE_UPLOAD_TOKEN", "APP_USAGE_UPLOAD_ENABLED"]
 def captureDeployProperties = new Properties()
 def captureDeployPropertiesFile = rootProject.file("capture_deploy.properties")
 if (captureDeployPropertiesFile.exists()) {
@@ -83,9 +85,12 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             applicationIdSuffix ".release"
             resValue "bool", "debug", "false"
-            // Release builds never get capture deploy settings: no upload, no autostart
-            captureDeployKeys.each { key -> buildConfigField "String", key, '""' }
-            buildConfigField "String", "CAPTURE_UPLOAD_CA_CERT", '""'
+            // Release builds get the server for the app usage upload, but no capture mode settings:
+            // no capture upload, no autostart, no skipped onboarding
+            captureDeployKeys.each { key ->
+                buildConfigField "String", key, key in releaseDeployKeys ? captureDeployField(key) : '""'
+            }
+            buildConfigField "String", "CAPTURE_UPLOAD_CA_CERT", captureUploadCaCertField()
             ndk {
                 debugSymbolLevel = "FULL"
             }

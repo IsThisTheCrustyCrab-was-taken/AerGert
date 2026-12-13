@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import de.seemoo.at_tracking_detection.ui.CtfWarningDialogFragment
 import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
+import de.seemoo.at_tracking_detection.appusage.AppUsageLiveService
 import de.seemoo.at_tracking_detection.ui.OnboardingActivity
 
 class ATTDLifecycleCallbacks : Application.ActivityLifecycleCallbacks {
@@ -30,6 +31,12 @@ class ATTDLifecycleCallbacks : Application.ActivityLifecycleCallbacks {
             } else if (!AppUsageTracker.hasUsageStatsPermission(activity)) {
                 // The app is only usable with usage access; send the user back to that slide
                 app.startOnboarding(OnboardingActivity.PERMISSION_USAGE_ACCESS)
+            } else {
+                // Coming back here usually ends a session in another app: record it right away
+                // instead of waiting for the next loop cycle
+                AppUsageTracker.checkNowAsync(activity)
+                // Keeps tracking live while the app is in the background (only with a server set)
+                AppUsageLiveService.startIfActive(activity)
             }
         }
 

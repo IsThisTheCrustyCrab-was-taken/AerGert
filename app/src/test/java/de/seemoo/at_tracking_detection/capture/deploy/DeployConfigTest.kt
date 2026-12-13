@@ -58,6 +58,35 @@ class DeployConfigTest {
     }
 
     @Test
+    fun `app usage upload follows the server and can be switched off on its own`() {
+        assertFalse(DeployConfig.resolve(emptyMap(), emptyMap()).appUsageUploadEnabled)
+        assertTrue(DeployConfig.resolve(build, emptyMap()).appUsageUploadEnabled)
+        val off = DeployConfig.resolve(build, mapOf(Keys.APP_USAGE_UPLOAD_ENABLED to "false"))
+        assertFalse(off.appUsageUploadEnabled)
+        assertTrue(off.uploadEnabled)
+        assertTrue(off.warnings.isEmpty())
+    }
+
+    @Test
+    fun `release build values only switch on the app usage upload`() {
+        // What app/build.gradle puts into a release build: the server, capture mode keys left empty
+        val release = mapOf(
+            Keys.UPLOAD_URL to "https://capture.example/",
+            Keys.UPLOAD_TOKEN to "build-token",
+            Keys.APP_USAGE_UPLOAD_ENABLED to "",
+            Keys.UPLOAD_ENABLED to "",
+            Keys.AUTOSTART to "",
+            Keys.SKIP_ONBOARDING to "",
+        )
+        val config = DeployConfig.resolve(release, emptyMap())
+        assertTrue(config.appUsageUploadEnabled)
+        assertEquals("build-token", config.uploadToken)
+        assertFalse(config.captureAutoStart)
+        assertFalse(config.skipOnboarding)
+        assertTrue(config.warnings.isEmpty())
+    }
+
+    @Test
     fun `invalid flags and unknown keys produce warnings and defaults`() {
         val config = DeployConfig.resolve(build, mapOf(Keys.AUTOSTART to "maybe", "CAPTURE_UPLAOD_URL" to "typo"))
         assertFalse(config.captureAutoStart)

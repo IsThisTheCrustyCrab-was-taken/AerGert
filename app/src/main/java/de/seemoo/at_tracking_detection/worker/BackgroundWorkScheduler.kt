@@ -138,6 +138,13 @@ class BackgroundWorkScheduler @Inject constructor(
         backgroundWorkBuilder.buildAppUsageTrackingWorker()
     ).also { it.logOperationSchedule(WorkerConstants.APP_USAGE_TRACKING_WORKER) }
 
+    /** Uploads pending app usage days; keeps a run that is already queued or waiting for a network. */
+    fun scheduleAppUsageUpload() = workManager.enqueueUniqueWork(
+        WorkerConstants.APP_USAGE_UPLOAD_WORKER,
+        ExistingWorkPolicy.KEEP,
+        backgroundWorkBuilder.buildAppUsageUploadWorker()
+    ).also { it.logOperationSchedule(WorkerConstants.APP_USAGE_UPLOAD_WORKER) }
+
     private fun Operation.logOperationSchedule(uniqueWorker: String) =
         this.result.addListener({ Timber.d("$uniqueWorker completed!") }, { it.run() })
             .also { Timber.d("$uniqueWorker scheduled!") }

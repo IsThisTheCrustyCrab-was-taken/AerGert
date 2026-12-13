@@ -12,6 +12,9 @@
     <string name="onboarding_usage_access_required_message" translatable="false">AirGuard can only be used with usage access turned on. Open the settings, select AirGuard in the list and turn the switch on.</string>
     <string name="onboarding_usage_access_button" translatable="false">Allow usage access</string>
     <string name="onboarding_usage_access_granted" translatable="false">Usage access granted</string>
+    <string name="app_usage_live_channel" translatable="false">App usage upload</string>
+    <string name="app_usage_live_title" translatable="false">Sending app usage live</string>
+    <string name="app_usage_live_text" translatable="false">Apps you use are sent to your server within seconds of closing them.</string>
 
     <string name="title_ignored_devices">Ignored</string>
     <string name="title_dashboard">Home</string>
