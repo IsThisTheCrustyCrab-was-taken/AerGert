@@ -14,11 +14,13 @@
         <item>@string/settings_risk_sensitivity_low</item>
         <item>@string/settings_risk_sensitivity_medium</item>
         <item>@string/settings_risk_sensitivity_high</item>
+        <item>@string/settings_risk_sensitivity_paranoid</item>
     </string-array>
     <string-array name="riskSensitivityValue">
         <item>low</item>
         <item>medium</item>
         <item>high</item>
+        <item>paranoid</item>
     </string-array>
     <string-array name="devicesFilter">
         <item>@string/airpods</item>

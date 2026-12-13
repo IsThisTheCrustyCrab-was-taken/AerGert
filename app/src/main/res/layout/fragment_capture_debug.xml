@@ -65,7 +65,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Debug upload (set in capture_deploy.properties)"
+            android:text="Debug upload (set in deploy.properties)"
             android:textAppearance="?attr/textAppearanceTitleSmall" />
 
         <com.google.android.material.button.MaterialButton

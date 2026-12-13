@@ -74,8 +74,13 @@ object PermanentBluetoothScanner: LocationHistoryListener {
 
     /**
      * Duration of one "permanent scan" window for grouping beacons into a single Scan object.
+     * Each finished window records one phantom tracker sighting.
      */
     private const val SCAN_WINDOW_MS = 900_000L // 15 minutes
+
+    /** Window length for the next window: much shorter in [ParanoidMode], for warnings within seconds. */
+    private val scanWindowMs: Long
+        get() = if (ParanoidMode.isActive) ParanoidMode.SCAN_WINDOW_MS else SCAN_WINDOW_MS
 
     /** The current scan window's Scan ID (from DB). Null if no window is active. */
     @Volatile private var currentScanId: Long? = null
@@ -112,14 +117,29 @@ object PermanentBluetoothScanner: LocationHistoryListener {
     internal fun scanAccepted() {
         if (phantomSession != null) return
         phantomSession = PhantomScanSession(false, ScanSettings.SCAN_MODE_LOW_POWER).also { it.started() }
+        val windowMs = scanWindowMs
         phantomTimer = phantomScope.launch {
-            delay(SCAN_WINDOW_MS)
+            delay(windowMs)
             finishPhantomWindow().join()
             synchronized(this@PermanentBluetoothScanner) {
                 // Stop/failure must not race a completed window into starting another one.
                 if (phantomTimer?.isActive == true) scanAccepted()
             }
         }
+    }
+
+    /**
+     * Ends the running window now and starts the next one, which picks up the current window
+     * length. Called when the sensitivity changes, so switching to paranoid mode does not wait out
+     * a 15-minute window. Does nothing while no scan is running.
+     */
+    @Synchronized
+    fun restartPhantomWindow() {
+        if (phantomTimer?.isActive != true) return
+        phantomTimer?.cancel()
+        phantomTimer = null
+        finishPhantomWindow()
+        scanAccepted()
     }
 
     @Synchronized

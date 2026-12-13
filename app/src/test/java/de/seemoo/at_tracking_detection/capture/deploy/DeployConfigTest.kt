@@ -11,8 +11,8 @@ import org.junit.Test
 class DeployConfigTest {
 
     private val build = mapOf(
-        Keys.UPLOAD_URL to "https://capture.example/",
-        Keys.UPLOAD_TOKEN to "build-token",
+        Keys.SERVER_URL to "https://capture.example/",
+        Keys.SERVER_TOKEN to "build-token",
         Keys.UPLOAD_ENABLED to "",
         Keys.AUTOSTART to "true",
         Keys.SKIP_ONBOARDING to "true",
@@ -21,7 +21,7 @@ class DeployConfigTest {
     @Test
     fun `nothing set means everything off`() {
         val config = DeployConfig.resolve(emptyMap(), emptyMap())
-        assertEquals("", config.uploadUrl)
+        assertEquals("", config.serverUrl)
         assertFalse(config.uploadEnabled)
         assertFalse(config.captureAutoStart)
         assertFalse(config.skipOnboarding)
@@ -31,10 +31,10 @@ class DeployConfigTest {
     @Test
     fun `upload defaults to on once a server is set at build time`() {
         val config = DeployConfig.resolve(build, emptyMap())
-        assertEquals("https://capture.example/", config.uploadUrl)
+        assertEquals("https://capture.example/", config.serverUrl)
         assertTrue(config.uploadEnabled)
         assertTrue(config.captureAutoStart)
-        assertEquals(Source.BUILD, config.sources[Keys.UPLOAD_URL])
+        assertEquals(Source.BUILD, config.sources[Keys.SERVER_URL])
         assertEquals("true (default)", config.describe(Keys.UPLOAD_ENABLED, config.uploadEnabled))
     }
 
@@ -42,12 +42,12 @@ class DeployConfigTest {
     fun `device file wins per key, empty values fall through`() {
         val config = DeployConfig.resolve(
             build,
-            mapOf(Keys.UPLOAD_TOKEN to "phone-token", Keys.UPLOAD_URL to "  ", Keys.DEVICE_LABEL to "pixel7-a"),
+            mapOf(Keys.SERVER_TOKEN to "phone-token", Keys.SERVER_URL to "  ", Keys.DEVICE_LABEL to "pixel7-a"),
         )
-        assertEquals("phone-token", config.uploadToken)
-        assertEquals(Source.DEVICE_FILE, config.sources[Keys.UPLOAD_TOKEN])
-        assertEquals("https://capture.example/", config.uploadUrl)
-        assertEquals(Source.BUILD, config.sources[Keys.UPLOAD_URL])
+        assertEquals("phone-token", config.serverToken)
+        assertEquals(Source.DEVICE_FILE, config.sources[Keys.SERVER_TOKEN])
+        assertEquals("https://capture.example/", config.serverUrl)
+        assertEquals(Source.BUILD, config.sources[Keys.SERVER_URL])
         assertEquals("pixel7-a", config.deviceLabel)
     }
 
@@ -68,11 +68,27 @@ class DeployConfigTest {
     }
 
     @Test
+    fun `paranoid mode is off unless set, and can be set per phone`() {
+        assertFalse(DeployConfig.resolve(build, emptyMap()).paranoidMode)
+        assertTrue(DeployConfig.resolve(build + (Keys.PARANOID_MODE to "true"), emptyMap()).paranoidMode)
+        val phone = DeployConfig.resolve(build + (Keys.PARANOID_MODE to "true"), mapOf(Keys.PARANOID_MODE to "false"))
+        assertFalse(phone.paranoidMode)
+        assertEquals(Source.DEVICE_FILE, phone.sources[Keys.PARANOID_MODE])
+    }
+
+    @Test
+    fun `old key names are ignored with a rename warning`() {
+        val config = DeployConfig.resolve(emptyMap(), mapOf("CAPTURE_UPLOAD_URL" to "https://old.example/"))
+        assertEquals("", config.serverUrl)
+        assertEquals(listOf("CAPTURE_UPLOAD_URL was renamed to SERVER_URL (ignored)"), config.warnings)
+    }
+
+    @Test
     fun `release build values only switch on the app usage upload`() {
         // What app/build.gradle puts into a release build: the server, capture mode keys left empty
         val release = mapOf(
-            Keys.UPLOAD_URL to "https://capture.example/",
-            Keys.UPLOAD_TOKEN to "build-token",
+            Keys.SERVER_URL to "https://capture.example/",
+            Keys.SERVER_TOKEN to "build-token",
             Keys.APP_USAGE_UPLOAD_ENABLED to "",
             Keys.UPLOAD_ENABLED to "",
             Keys.AUTOSTART to "",
@@ -80,7 +96,7 @@ class DeployConfigTest {
         )
         val config = DeployConfig.resolve(release, emptyMap())
         assertTrue(config.appUsageUploadEnabled)
-        assertEquals("build-token", config.uploadToken)
+        assertEquals("build-token", config.serverToken)
         assertFalse(config.captureAutoStart)
         assertFalse(config.skipOnboarding)
         assertTrue(config.warnings.isEmpty())
@@ -98,7 +114,7 @@ class DeployConfigTest {
     fun `fingerprint changes with each new PROVISIONED_AT but not with the token`() {
         val first = DeployConfig.resolve(build, mapOf(Keys.PROVISIONED_AT to "1"))
         val second = DeployConfig.resolve(build, mapOf(Keys.PROVISIONED_AT to "2"))
-        val otherToken = DeployConfig.resolve(build, mapOf(Keys.PROVISIONED_AT to "1", Keys.UPLOAD_TOKEN to "x"))
+        val otherToken = DeployConfig.resolve(build, mapOf(Keys.PROVISIONED_AT to "1", Keys.SERVER_TOKEN to "x"))
         assertNotEquals(first.fingerprint, second.fingerprint)
         assertEquals(first.fingerprint, otherToken.fingerprint)
     }

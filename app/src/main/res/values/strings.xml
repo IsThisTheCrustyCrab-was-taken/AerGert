@@ -227,6 +227,9 @@
     <string name="settings_risk_sensitivity_low">Low</string>
     <string name="settings_risk_sensitivity_medium">Medium</string>
     <string name="settings_risk_sensitivity_high">High</string>
+    <string name="settings_risk_sensitivity_paranoid">Paranoid (demo)</string>
+    <string name="settings_risk_sensitivity_locked_summary">Locked to Paranoid (demo) by the deployment config: trackers warn on their first sighting.</string>
+    <string name="settings_permanent_scanning_locked_summary">Required by Paranoid (demo) mode, which is locked by the deployment config.</string>
     <string name="settings_prevent_screenshots_title">Prevent Screenshots</string>
     <string name="settings_prevent_screenshots_summary">Prevents screenshots, screen recordings, and previews in recent apps for enhanced privacy</string>
     <string name="settings_risk_sensitivity_title">Detection Sensitivity</string>
@@ -569,6 +572,7 @@
     <string name="notification_title_base">A tracker could be following you</string>
     <string name="notification_text_single">Open the notification to get more info. The %1$s could have followed you for at least %2$d minutes.</string>
     <string name="notification_text_multiple">Open the notification to get more info. The %1$s could have followed you for at least %2$d minutes.</string>
+    <string name="notification_text_paranoid">Open the notification to get more info. Detected near you just now: %1$s.</string>
     <string name="notification_title_vocal">%s might follow you</string>
     <string name="notification_title_consonant">A %s might follow you</string>
     <string name="notification_title_multiple">%s might follow you</string>

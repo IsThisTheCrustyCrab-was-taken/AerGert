@@ -23,9 +23,7 @@ import de.seemoo.at_tracking_detection.capture.processing.CensusAddress
 import de.seemoo.at_tracking_detection.capture.processing.FilterCoverage
 import de.seemoo.at_tracking_detection.capture.processing.ProcessCaptureWorker
 import de.seemoo.at_tracking_detection.capture.processing.ProcessingParams
-import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadClient
 import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadConfig
-import de.seemoo.at_tracking_detection.capture.upload.UploadOutcome
 import de.seemoo.at_tracking_detection.worker.BackgroundWorkScheduler
 import de.seemoo.at_tracking_detection.worker.WorkerConstants
 import de.seemoo.at_tracking_detection.util.DeviceIdentity
@@ -37,6 +35,9 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
+import de.seemoo.at_tracking_detection.server.ServerClient
+import de.seemoo.at_tracking_detection.server.UploadOutcome
+import de.seemoo.at_tracking_detection.server.ServerConfig
 
 /**
  * Debug screen for capture mode. Keeps the screen on while open, which census sessions need.
@@ -104,7 +105,7 @@ class CaptureDebugFragment : Fragment() {
     }
 
     /**
-     * Debug upload status. All settings are fixed before deployment (capture_deploy.properties, at
+     * Debug upload status. All settings are fixed before deployment (deploy.properties, at
      * build time or per phone), so this only shows them and offers a test and a manual run.
      */
     private fun setUpUpload(view: View) {
@@ -112,10 +113,10 @@ class CaptureDebugFragment : Fragment() {
         val test = view.findViewById<View>(R.id.capture_upload_test)
         val now = view.findViewById<View>(R.id.capture_upload_now)
 
-        if (!CaptureUploadConfig.isConfigured) {
+        if (!ServerConfig.isConfigured) {
             listOf(test, now).forEach { it.isEnabled = false }
-            uploadStatus.text = "Not configured: set CAPTURE_UPLOAD_URL in capture_deploy.properties and " +
-                "rebuild (debug builds only), or push a per-phone file (docs/capture-deploy.md)"
+            uploadStatus.text = "Not configured: set SERVER_URL in deploy.properties and " +
+                "rebuild (debug builds only), or push a per-phone file (docs/deploy.md)"
             return
         }
 
@@ -133,9 +134,10 @@ class CaptureDebugFragment : Fragment() {
         val pending = repository.sessionsAwaitingUpload().size
         val config = DeployConfigStore.current
         uploadStatus.text = buildString {
-            appendLine("Server: ${config.describe(Keys.UPLOAD_URL, config.uploadUrl)}")
+            appendLine("Server: ${config.describe(Keys.SERVER_URL, config.serverUrl)}")
             appendLine("Upload: ${config.describe(Keys.UPLOAD_ENABLED, if (config.uploadEnabled) "on" else "off")}")
             appendLine("Autostart: ${config.describe(Keys.AUTOSTART, config.captureAutoStart)}")
+            appendLine("Paranoid mode: ${config.describe(Keys.PARANOID_MODE, config.paranoidMode)}")
             appendLine(
                 "Device label: " + if (config.deviceLabel.isEmpty()) {
                     "- (not set)"
@@ -153,7 +155,7 @@ class CaptureDebugFragment : Fragment() {
     }
 
     private fun testServer() = lifecycleScope.launch {
-        val outcome = withContext(Dispatchers.IO) { CaptureUploadClient.fromConfig().health() }
+        val outcome = withContext(Dispatchers.IO) { ServerClient.fromConfig().health() }
         showMessage(if (outcome is UploadOutcome.Success) "Server OK" else "Server test failed: ${outcome.message}")
     }
 

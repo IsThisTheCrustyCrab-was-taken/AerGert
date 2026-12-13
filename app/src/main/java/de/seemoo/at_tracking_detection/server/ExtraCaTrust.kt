@@ -1,4 +1,4 @@
-package de.seemoo.at_tracking_detection.capture.upload
+package de.seemoo.at_tracking_detection.server
 
 import java.security.KeyStore
 import java.security.cert.CertificateException
@@ -9,8 +9,8 @@ import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 /**
- * Trusts the system CAs plus the CA(s) in a PEM string, for an upload server with a self-signed or
- * home CA certificate. Only the upload client uses it; the rest of the app keeps the system CAs.
+ * Trusts the system CAs plus the CA(s) in a PEM string, for a server with a self-signed or
+ * home CA certificate. Only [ServerClient] uses it; the rest of the app keeps the system CAs.
  */
 internal class ExtraCaTrust(pem: String) {
 
@@ -19,8 +19,8 @@ internal class ExtraCaTrust(pem: String) {
         KeyStore.getInstance(KeyStore.getDefaultType()).apply {
             load(null, null)
             val certs = CertificateFactory.getInstance("X.509").generateCertificates(pem.byteInputStream())
-            require(certs.isNotEmpty()) { "No certificate in CAPTURE_UPLOAD_CA_CERT" }
-            certs.forEachIndexed { i, cert -> setCertificateEntry("capture_upload_ca_$i", cert) }
+            require(certs.isNotEmpty()) { "No certificate in SERVER_CA_CERT" }
+            certs.forEachIndexed { i, cert -> setCertificateEntry("server_ca_$i", cert) }
         }
     )
 

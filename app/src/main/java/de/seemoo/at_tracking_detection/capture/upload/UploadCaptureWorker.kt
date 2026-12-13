@@ -22,6 +22,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.security.DigestOutputStream
 import java.security.MessageDigest
+import de.seemoo.at_tracking_detection.server.ServerClient
+import de.seemoo.at_tracking_detection.server.UploadOutcome
 
 /**
  * Uploads every processed capture session that was not uploaded yet to the debug server
@@ -40,7 +42,7 @@ class UploadCaptureWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         if (!CaptureUploadConfig.isActive) return Result.success()
-        val client = CaptureUploadClient.fromConfig()
+        val client = ServerClient.fromConfig()
         val deviceId = DeviceIdentity.deviceId(applicationContext)
 
         val attempted = mutableSetOf<Long>()
@@ -75,7 +77,7 @@ class UploadCaptureWorker @AssistedInject constructor(
         return Result.success()
     }
 
-    private suspend fun upload(client: CaptureUploadClient, deviceId: String, session: CaptureSession): UploadOutcome =
+    private suspend fun upload(client: ServerClient, deviceId: String, session: CaptureSession): UploadOutcome =
         withContext(Dispatchers.IO) {
             val dir = File(applicationContext.cacheDir, "capture_upload").apply { mkdirs() }
             val file = File(dir, "session_${session.id}.ndjson.gz")

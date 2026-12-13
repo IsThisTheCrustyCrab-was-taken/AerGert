@@ -11,8 +11,6 @@ import androidx.core.app.NotificationManagerCompat
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import de.seemoo.at_tracking_detection.R
-import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadClient
-import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadConfig
 import de.seemoo.at_tracking_detection.util.DeviceIdentity
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import kotlinx.coroutines.CancellationException
@@ -21,6 +19,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import de.seemoo.at_tracking_detection.server.ServerClient
+import de.seemoo.at_tracking_detection.server.ServerConfig
 
 /** One entry of `GET v1/devices/{deviceId}/messages`. [id] doubles as the notification ID. */
 data class ServerMessage(val id: Int, val title: String?, val body: String)
@@ -65,13 +65,13 @@ object ServerMessages {
     }
 
     private suspend fun checkOrThrow(context: Context) {
-        if (!CaptureUploadConfig.isConfigured) return
+        if (!ServerConfig.isConfigured) return
         val notifications = NotificationManagerCompat.from(context)
         // Without notification permission, leave them on the server until they can be shown.
         if (!notifications.areNotificationsEnabled()) return
         withContext(Dispatchers.IO) {
             mutex.withLock {
-                val client = CaptureUploadClient.fromConfig()
+                val client = ServerClient.fromConfig()
                 val deviceId = DeviceIdentity.deviceId(context)
                 deliver(
                     cursor = SharedPrefs.serverMessagesCursor,

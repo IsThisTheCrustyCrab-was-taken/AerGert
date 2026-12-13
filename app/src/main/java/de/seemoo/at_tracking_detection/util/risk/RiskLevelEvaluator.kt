@@ -7,6 +7,7 @@ import de.seemoo.at_tracking_detection.database.models.device.DeviceType
 import de.seemoo.at_tracking_detection.database.repository.BeaconRepository
 import de.seemoo.at_tracking_detection.database.repository.DeviceRepository
 import de.seemoo.at_tracking_detection.database.repository.NotificationRepository
+import de.seemoo.at_tracking_detection.detection.ParanoidMode
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import timber.log.Timber
 import java.time.LocalDateTime
@@ -94,7 +95,7 @@ class RiskLevelEvaluator(
         private const val MINUTES_UNTIL_CACHE_IS_UPDATED: Long = 15
         private const val NUMBER_OF_NOTIFICATIONS_FOR_HIGH_RISK: Long = 2 // After x MEDIUM risk notifications (for a single device) change risk level to HIGH
         private const val RELEVANT_DAYS_NOTIFICATIONS: Long = 5 // After MEDIUM risk notifications in the last x days (for a single device) change risk level to HIGH
-        const val NUMBER_OF_BEACONS_BEFORE_ALARM: Int = 3 // Number of total beacons before notification is created
+        private const val NUMBER_OF_BEACONS_BEFORE_ALARM: Int = 3 // Number of total beacons before notification is created
         private const val MAX_ACCURACY_FOR_LOCATIONS: Float = 100.0F // Minimum Location accuracy for high risk
         const val MAX_NUMBER_MEDIUM_RISK: Long = 3 // Maximum number of devices with MEDIUM risk until the total risk level is set to high
 
@@ -115,10 +116,10 @@ class RiskLevelEvaluator(
         private const val MINUTES_AT_LEAST_TRACKED_BEFORE_ALARM_MEDIUM: Long = 60
         private const val MINUTES_AT_LEAST_TRACKED_BEFORE_ALARM_LOW: Long = 120
 
-        // Minimum hours to wait before a new notification can be thrown for the same tracker
-        private const val HOURS_BETWEEN_NOTIFICATIONS_HIGH: Long = 2
-        private const val HOURS_BETWEEN_NOTIFICATIONS_MEDIUM: Long = 4
-        private const val HOURS_BETWEEN_NOTIFICATIONS_LOW: Long = 8
+        // Minimum minutes to wait before a new notification can be thrown for the same tracker
+        private const val MINUTES_BETWEEN_NOTIFICATIONS_HIGH: Long = 2 * 60
+        private const val MINUTES_BETWEEN_NOTIFICATIONS_MEDIUM: Long = 4 * 60
+        private const val MINUTES_BETWEEN_NOTIFICATIONS_LOW: Long = 8 * 60
 
         // Default Values:
         const val NUMBER_OF_LOCATIONS_BEFORE_ALARM_HIGH: Int = 2
@@ -131,8 +132,14 @@ class RiskLevelEvaluator(
 
         fun getRelevantTrackingDateForTrackingDetection(relevantHours: Long = RELEVANT_HOURS_TRACKING): LocalDateTime = LocalDateTime.now().minusHours(relevantHours)
 
+        /** Sightings needed before a warning (paranoid mode: the first one is enough). */
+        fun getNumberOfBeaconsBeforeAlarm(): Int =
+            if (ParanoidMode.isActive) 1 else NUMBER_OF_BEACONS_BEFORE_ALARM
+
+        /** Paranoid mode: no minimum tracking time. */
         fun getMinutesAtLeastTrackedBeforeAlarm(): Long {
             return when (SharedPrefs.riskSensitivity) {
+                ParanoidMode.SENSITIVITY -> 0
                 "low" -> MINUTES_AT_LEAST_TRACKED_BEFORE_ALARM_LOW
                 "medium" -> MINUTES_AT_LEAST_TRACKED_BEFORE_ALARM_MEDIUM
                 "high" -> MINUTES_AT_LEAST_TRACKED_BEFORE_ALARM_HIGH
@@ -140,17 +147,21 @@ class RiskLevelEvaluator(
             }
         }
 
-        fun getHoursBetweenNotifications(): Long {
+        fun getMinutesBetweenNotifications(): Long {
             return when (SharedPrefs.riskSensitivity) {
-                "low" -> HOURS_BETWEEN_NOTIFICATIONS_LOW
-                "medium" -> HOURS_BETWEEN_NOTIFICATIONS_MEDIUM
-                "high" -> HOURS_BETWEEN_NOTIFICATIONS_HIGH
-                else -> HOURS_BETWEEN_NOTIFICATIONS_MEDIUM
+                "low" -> MINUTES_BETWEEN_NOTIFICATIONS_LOW
+                "medium" -> MINUTES_BETWEEN_NOTIFICATIONS_MEDIUM
+                "high" -> MINUTES_BETWEEN_NOTIFICATIONS_HIGH
+                ParanoidMode.SENSITIVITY -> ParanoidMode.MINUTES_BETWEEN_NOTIFICATIONS
+                else -> MINUTES_BETWEEN_NOTIFICATIONS_MEDIUM
             }
         }
 
+        /** Paranoid mode: 0, so locations never hold a warning back. */
         fun getNumberOfLocationsToBeConsideredForTrackingDetection(deviceType: DeviceType?): Int {
-            return if (deviceType == null)  {
+            return if (ParanoidMode.isActive) {
+                0
+            } else if (deviceType == null)  {
                 when (SharedPrefs.riskSensitivity) {
                     "low" -> NUMBER_OF_LOCATIONS_BEFORE_ALARM_LOW
                     "medium" -> NUMBER_OF_LOCATIONS_BEFORE_ALARM_MEDIUM
@@ -181,13 +192,14 @@ class RiskLevelEvaluator(
                 val numberOfBeacons = beaconRepository.getNumberOfBeaconsAddress(device.address, relevantTrackingDate)
 
                 // Detected at least 3 Times
-                if (numberOfBeacons >= NUMBER_OF_BEACONS_BEFORE_ALARM) {
+                if (numberOfBeacons >= getNumberOfBeaconsBeforeAlarm()) {
                     val deviceRepository = ATTrackingDetectionApplication.getCurrentApp()?.deviceRepository ?: return RiskLevel.LOW
 
                     val cachedRiskLevel = deviceRepository.getCachedRiskLevel(device.address)
                     val lastCalculatedRiskLevel = deviceRepository.getLastCachedRiskLevelDate(device.address)
 
-                    if (lastCalculatedRiskLevel != null) {
+                    // Paranoid mode: always recalculate, so the risk shows as soon as the warning does
+                    if (lastCalculatedRiskLevel != null && !ParanoidMode.isActive) {
                         if (lastCalculatedRiskLevel >= LocalDateTime.now().minusMinutes(
                                 MINUTES_UNTIL_CACHE_IS_UPDATED)) {
                             fun cachedRiskIntToRisk(cachedRiskInt: Int): RiskLevel {
@@ -213,7 +225,7 @@ class RiskLevelEvaluator(
 
                         // No False Alarm (Join via Notification)
                         if (falseAlarms == 0) {
-                            val minTrackingTime = device.device.deviceContext.minTrackingTime
+                            val minTrackingTime = if (ParanoidMode.isActive) 0 else device.device.deviceContext.minTrackingTime
                             val beaconList = beaconRepository.getDeviceBeaconsSince(device.address, relevantTrackingDate)
                             val timeDiff = maxTimeDiffBetweenBeacons(beaconList)
 

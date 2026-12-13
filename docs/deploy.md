@@ -1,23 +1,32 @@
-# Deploying capture mode to test phones
+# Deploying to test phones
 
-Goal: set the values once, put the app on any number of phones, and get uploaded recordings
-without touching the app on any phone.
+Goal: set the values once, put the app on any number of phones, and get uploaded recordings,
+phantom trackers and server messages without touching the app on any phone.
+
+`deploy.properties` holds everything fixed before deployment: our server (used by everything that
+talks to it: phantom trackers, server messages, the capture upload and the app usage upload),
+capture mode presets and paranoid mode.
 
 ## 1. Set the values (once)
 
 ```bash
-cp capture_deploy.properties.example capture_deploy.properties   # git-ignored
+cp deploy.properties.example deploy.properties   # git-ignored
 ```
 
-Fill in `CAPTURE_UPLOAD_URL` and `CAPTURE_UPLOAD_TOKEN`. The example also switches on
+Fill in `SERVER_URL` and `SERVER_TOKEN`. The example also switches on
 `CAPTURE_AUTOSTART` and `CAPTURE_SKIP_ONBOARDING`. For a server with a self-signed or home CA
-certificate, set `CAPTURE_UPLOAD_CA_CERT` to the CA's PEM file. Only the upload trusts it, and
-the build fails if the file is missing or broken.
+certificate, set `SERVER_CA_CERT` to the CA's PEM file. Only the server client trusts it, and
+the build fails if the file is missing or broken. For live demos, set `PARANOID_MODE=true`
+(see *Paranoid mode* below).
 
 All keys are read by **debug builds**. Release builds only read the server for the app usage
-upload (`CAPTURE_UPLOAD_URL`, `CAPTURE_UPLOAD_TOKEN`, `CAPTURE_UPLOAD_CA_CERT`,
-`APP_USAGE_UPLOAD_ENABLED`): they never upload capture recordings and never start capture on
-their own.
+upload (`SERVER_URL`, `SERVER_TOKEN`, `SERVER_CA_CERT`, `APP_USAGE_UPLOAD_ENABLED`) and
+`PARANOID_MODE`: they never upload capture recordings and never start capture on their own.
+Phantom trackers and server messages need a debug build.
+
+> Renamed from `capture_deploy.properties`: rename the file and the keys `CAPTURE_UPLOAD_URL` →
+> `SERVER_URL`, `CAPTURE_UPLOAD_TOKEN` → `SERVER_TOKEN`, `CAPTURE_UPLOAD_CA_CERT` →
+> `SERVER_CA_CERT`. The build fails with this hint while the old file or keys are still there.
 
 ## 2. Build
 
@@ -46,13 +55,14 @@ background location.
 
 ### Per-phone settings (optional)
 
-The app also reads `files/capture_deploy.properties` from its private storage. It takes the same
+The app also reads `files/deploy.properties` from its private storage (or, if that is missing,
+the old `files/capture_deploy.properties`). It takes the same
 keys and wins over the build-time file; use it for a device label (`CAPTURE_DEVICE_LABEL`) or
 per-phone overrides such as another server or `CAPTURE_UPLOAD_ENABLED=false`. Only debuggable
 builds can get one, through `adb run-as`:
 
 ```bash
-adb exec-in "run-as de.seemoo.at_tracking_detection.debug sh -c 'mkdir -p files && cat > files/capture_deploy.properties'" < phone.properties
+adb exec-in "run-as de.seemoo.at_tracking_detection.debug sh -c 'mkdir -p files && cat > files/deploy.properties'" < phone.properties
 ```
 
 ```bash
@@ -82,13 +92,14 @@ warnings, the device ID and name, the installation ID, pending sessions and the 
 
 | Key | Default | Notes |
 |---|---|---|
-| `CAPTURE_UPLOAD_URL` | – | HTTPS, ends with `/` |
-| `CAPTURE_UPLOAD_TOKEN` | – | bearer token |
+| `SERVER_URL` | – | HTTPS, ends with `/`; used by everything that talks to our server |
+| `SERVER_TOKEN` | – | bearer token |
 | `CAPTURE_UPLOAD_ENABLED` | on when a URL is set | |
 | `APP_USAGE_UPLOAD_ENABLED` | on when a URL is set | live app usage upload to the same server (`putAppUsageDay` in `docs/api/capture-upload-api.yaml`); while on, a notification shows that it runs |
-| `CAPTURE_UPLOAD_CA_CERT` | – | build time only, path to a PEM file |
+| `SERVER_CA_CERT` | – | build time only, path to a PEM file |
 | `CAPTURE_AUTOSTART` | off | switches capture mode on |
 | `CAPTURE_SKIP_ONBOARDING` | off | marks onboarding done |
+| `PARANOID_MODE` | off | locks the *Paranoid (demo)* sensitivity, see below |
 | `CAPTURE_DEVICE_LABEL` | – | per phone, sent as `deviceLabel` in the upload headers |
 | `PROVISIONED_AT` | – | per phone; any new value re-applies autostart and skip-onboarding |
 
@@ -102,3 +113,25 @@ keyed by their start time, so a reinstalled phone does not overwrite its earlier
 header records also carry `deviceName` (the phone's name from its settings), and the capture
 header the `installationId`, the random per-installation UUID that was the `deviceId` before.
 See *Device identity* in `docs/api/capture-upload-api.yaml`.
+
+## Paranoid mode (live demos)
+
+With default settings a phantom tracker needs at least an hour (3 sightings spanning 60 minutes,
+at 3 locations at least 150 m apart unless location use is off) before it warns. The
+*Paranoid (demo)* sensitivity removes all of that:
+
+- a phantom tracker warns on its **first sighting**, wherever the phone is,
+- the same tracker warns again after **5 minutes** at the earliest, and only if it was seen again,
+- the permanent scanner (Android 12+) is switched on and ends a scan window, and so records a
+  sighting, every **30 seconds** instead of every 15 minutes.
+
+So a tracker enabled on the server warns within about 30 seconds (15 on average). Older phones
+have no permanent scanner and still get a sighting only every 15 minutes.
+
+Only phantom trackers can raise warnings at all, so this cannot cause false alarms for real
+devices. It costs battery (continuous scanning, two server requests every 30 seconds).
+
+Anyone can pick it under Settings → Detection Sensitivity. With `PARANOID_MODE=true` it is
+**locked**: the app switches back to it at every start, and the sensitivity and permanent scanner
+settings are disabled.
+

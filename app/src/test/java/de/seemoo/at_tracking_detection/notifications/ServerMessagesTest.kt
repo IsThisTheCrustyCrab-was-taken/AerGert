@@ -1,6 +1,6 @@
 package de.seemoo.at_tracking_detection.notifications
 
-import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadClient
+import de.seemoo.at_tracking_detection.server.ServerClient
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -133,15 +133,15 @@ class ServerMessagesTest {
         assertEquals(10, fake.asked.size)
     }
 
-    // ── CaptureUploadClient.messages ──
+    // ── ServerClient.messages ──
 
-    private fun client(handler: (Request) -> Response): Pair<CaptureUploadClient, MutableList<Request>> {
+    private fun client(handler: (Request) -> Response): Pair<ServerClient, MutableList<Request>> {
         val requests = mutableListOf<Request>()
         val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
             requests += chain.request()
             handler(chain.request())
         }).build()
-        return CaptureUploadClient("https://capture.example/base/", "secret", http) to requests
+        return ServerClient("https://capture.example/base/", "secret", http) to requests
     }
 
     private fun respond(request: Request, code: Int, body: String) = Response.Builder()

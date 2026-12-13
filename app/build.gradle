@@ -15,37 +15,48 @@ def apiPropertiesFile = rootProject.file("api.properties")
 def apiProperties = new Properties()
 apiProperties.load(new FileInputStream(apiPropertiesFile))
 
-// Optional, git-ignored: preconfigured capture mode + upload server for test phones
-// (see capture_deploy.properties.example). Debug builds get all of these values; release builds
-// only get the server for the app usage upload (releaseDeployKeys and CAPTURE_UPLOAD_CA_CERT).
-def captureDeployKeys = ["CAPTURE_UPLOAD_URL", "CAPTURE_UPLOAD_TOKEN", "CAPTURE_UPLOAD_ENABLED", "APP_USAGE_UPLOAD_ENABLED",
-                         "CAPTURE_AUTOSTART", "CAPTURE_SKIP_ONBOARDING"]
-def releaseDeployKeys = ["CAPTURE_UPLOAD_URL", "CAPTURE_UPLOAD_TOKEN", "APP_USAGE_UPLOAD_ENABLED"]
-def captureDeployProperties = new Properties()
-def captureDeployPropertiesFile = rootProject.file("capture_deploy.properties")
-if (captureDeployPropertiesFile.exists()) {
-    captureDeployPropertiesFile.withReader("UTF-8") { captureDeployProperties.load(it) }
-    captureDeployProperties.stringPropertyNames()
-            .findAll { !(it in captureDeployKeys) && it != "CAPTURE_UPLOAD_CA_CERT" }
-            .each { logger.warn("capture_deploy.properties: unknown key $it (ignored)") }
+// Optional, git-ignored: the deployment config for test phones (see deploy.properties.example):
+// our server (used by everything that talks to it: phantom trackers, server messages, capture and
+// app usage upload), capture mode presets and paranoid mode. Debug builds get all of these values;
+// release builds only get the server for the app usage upload and paranoid mode
+// (releaseDeployKeys and SERVER_CA_CERT).
+def deployKeys = ["SERVER_URL", "SERVER_TOKEN", "CAPTURE_UPLOAD_ENABLED", "APP_USAGE_UPLOAD_ENABLED",
+                  "CAPTURE_AUTOSTART", "CAPTURE_SKIP_ONBOARDING", "PARANOID_MODE"]
+def releaseDeployKeys = ["SERVER_URL", "SERVER_TOKEN", "APP_USAGE_UPLOAD_ENABLED", "PARANOID_MODE"]
+// Keys renamed when the file became deploy.properties: fail instead of silently building without a server.
+def renamedDeployKeys = ["CAPTURE_UPLOAD_URL": "SERVER_URL", "CAPTURE_UPLOAD_TOKEN": "SERVER_TOKEN",
+                         "CAPTURE_UPLOAD_CA_CERT": "SERVER_CA_CERT"]
+def deployProperties = new Properties()
+def deployPropertiesFile = rootProject.file("deploy.properties")
+["capture_deploy.properties", "capture_upload.properties"].each { legacy ->
+    if (rootProject.file(legacy).exists() && !deployPropertiesFile.exists()) {
+        throw new GradleException("$legacy is no longer read: rename it to deploy.properties and rename the keys " +
+                renamedDeployKeys.collect { k, v -> "$k -> $v" }.join(", "))
+    }
 }
-if (rootProject.file("capture_upload.properties").exists()) {
-    logger.warn("capture_upload.properties is no longer read: rename it to capture_deploy.properties")
+if (deployPropertiesFile.exists()) {
+    deployPropertiesFile.withReader("UTF-8") { deployProperties.load(it) }
+    deployProperties.stringPropertyNames().findAll { it in renamedDeployKeys }.each {
+        throw new GradleException("deploy.properties: $it was renamed to ${renamedDeployKeys[it]}")
+    }
+    deployProperties.stringPropertyNames()
+            .findAll { !(it in deployKeys) && it != "SERVER_CA_CERT" }
+            .each { logger.warn("deploy.properties: unknown key $it (ignored)") }
 }
 // Java string literal for a BuildConfig field
 def javaString = { String value ->
     '"' + value.replace('\\', '\\\\').replace('"', '\\"').replace('\r', '').replace('\n', '\\n') + '"'
 }
-def captureDeployField = { String key -> javaString(captureDeployProperties.getProperty(key, "").trim()) }
-// Extra CA the upload client trusts (self-signed / home CA): PEM file, path relative to the project root.
-// Parsed here so a broken file fails the build instead of the upload on the phone.
-def captureUploadCaCertField = {
-    def path = captureDeployProperties.getProperty("CAPTURE_UPLOAD_CA_CERT", "").trim()
+def deployField = { String key -> javaString(deployProperties.getProperty(key, "").trim()) }
+// Extra CA the server client trusts (self-signed / home CA): PEM file, path relative to the project root.
+// Parsed here so a broken file fails the build instead of the requests on the phone.
+def serverCaCertField = {
+    def path = deployProperties.getProperty("SERVER_CA_CERT", "").trim()
     if (path.isEmpty()) return javaString("")
     def file = rootProject.file(path)
-    if (!file.isFile()) throw new GradleException("CAPTURE_UPLOAD_CA_CERT: $file not found")
+    if (!file.isFile()) throw new GradleException("SERVER_CA_CERT: $file not found")
     def certs = file.withInputStream { java.security.cert.CertificateFactory.getInstance("X.509").generateCertificates(it) }
-    if (certs.isEmpty()) throw new GradleException("CAPTURE_UPLOAD_CA_CERT: no certificate in $file")
+    if (certs.isEmpty()) throw new GradleException("SERVER_CA_CERT: no certificate in $file")
     return javaString(file.getText("UTF-8"))
 }
 
@@ -85,12 +96,12 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             applicationIdSuffix ".release"
             resValue "bool", "debug", "false"
-            // Release builds get the server for the app usage upload, but no capture mode settings:
-            // no capture upload, no autostart, no skipped onboarding
-            captureDeployKeys.each { key ->
-                buildConfigField "String", key, key in releaseDeployKeys ? captureDeployField(key) : '""'
+            // Release builds get the server for the app usage upload and paranoid mode, but no capture
+            // mode settings: no capture upload, no autostart, no skipped onboarding
+            deployKeys.each { key ->
+                buildConfigField "String", key, key in releaseDeployKeys ? deployField(key) : '""'
             }
-            buildConfigField "String", "CAPTURE_UPLOAD_CA_CERT", captureUploadCaCertField()
+            buildConfigField "String", "SERVER_CA_CERT", serverCaCertField()
             ndk {
                 debugSymbolLevel = "FULL"
             }
@@ -100,8 +111,8 @@ android {
             applicationIdSuffix ".debug"
             debuggable true
             resValue "bool", "debug", "true"
-            captureDeployKeys.each { key -> buildConfigField "String", key, captureDeployField(key) }
-            buildConfigField "String", "CAPTURE_UPLOAD_CA_CERT", captureUploadCaCertField()
+            deployKeys.each { key -> buildConfigField "String", key, deployField(key) }
+            buildConfigField "String", "SERVER_CA_CERT", serverCaCertField()
         }
     }
     testOptions {

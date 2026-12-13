@@ -110,6 +110,15 @@ class NotificationBuilder @Inject constructor(
         )
     }
 
+
+    /** "… could have followed you for at least N minutes", or a plain "detected" text in paranoid mode (N = 0). */
+    private fun trackingText(textRes: Int, deviceName: String): String =
+        if (de.seemoo.at_tracking_detection.detection.ParanoidMode.isActive) {
+            context.getString(R.string.notification_text_paranoid, deviceName)
+        } else {
+            context.getString(textRes, deviceName, RiskLevelEvaluator.getMinutesAtLeastTrackedBeforeAlarm())
+        }
+
     fun buildTrackingNotification(
         baseDevice: BaseDevice,
         notificationId: Int
@@ -135,26 +144,26 @@ class NotificationBuilder @Inject constructor(
             DeviceType.AIRTAG, DeviceType.APPLE, DeviceType.AIRPODS, DeviceType.UNKNOWN -> {
                 notificationTitle = context.getString(R.string.notification_title_vocal, device.deviceContext.defaultDeviceName )
                 notificationText = if (baseDevice.deviceType == DeviceType.AIRPODS) {
-                    context.getString(R.string.notification_text_multiple, device.deviceContext.defaultDeviceName, RiskLevelEvaluator.getMinutesAtLeastTrackedBeforeAlarm())
+                    trackingText(R.string.notification_text_multiple, device.deviceContext.defaultDeviceName)
                 }else {
-                    context.getString(R.string.notification_text_single, device.deviceContext.defaultDeviceName, RiskLevelEvaluator.getMinutesAtLeastTrackedBeforeAlarm())
+                    trackingText(R.string.notification_text_single, device.deviceContext.defaultDeviceName)
                 }
             }
             DeviceType.SAMSUNG_TRACKER -> {
                 val subType = SamsungTrackerType.stringToSubType(baseDevice.subDeviceType)
                 val deviceName = SamsungTrackerType.visibleStringFromSubtype(subType)
                 notificationTitle = context.getString(R.string.notification_title_consonant, deviceName )
-                notificationText = context.getString(R.string.notification_text_single, deviceName, RiskLevelEvaluator.getMinutesAtLeastTrackedBeforeAlarm())
+                notificationText = trackingText(R.string.notification_text_single, deviceName)
             }
             DeviceType.GOOGLE_FIND_MY_NETWORK -> {
                 val subType = GoogleFindMyNetworkType.stringToSubType(baseDevice.subDeviceType)
                 val deviceName = GoogleFindMyNetworkType.visibleStringFromSubtype(subType)
                 notificationTitle = context.getString(R.string.notification_title_consonant, deviceName )
-                notificationText = context.getString(R.string.notification_text_single, deviceName, RiskLevelEvaluator.getMinutesAtLeastTrackedBeforeAlarm())
+                notificationText = trackingText(R.string.notification_text_single, deviceName)
             }
             else -> {
                 notificationTitle = context.getString(R.string.notification_title_consonant, device.deviceContext.defaultDeviceName )
-                notificationText =  context.getString(R.string.notification_text_single, device.deviceContext.defaultDeviceName, RiskLevelEvaluator.getMinutesAtLeastTrackedBeforeAlarm())
+                notificationText =  trackingText(R.string.notification_text_single, device.deviceContext.defaultDeviceName)
             }
         }
 

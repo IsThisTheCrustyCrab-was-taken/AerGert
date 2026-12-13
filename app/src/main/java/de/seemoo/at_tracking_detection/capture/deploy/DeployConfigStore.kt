@@ -14,7 +14,9 @@ import java.util.Properties
 object DeployConfigStore {
 
     /** Same name as the build-time file; lives in the app's private `files/` directory. */
-    const val DEVICE_FILE_NAME = "capture_deploy.properties"
+    const val DEVICE_FILE_NAME = "deploy.properties"
+    /** Name before the rename; still read (with a warning) when there is no [DEVICE_FILE_NAME]. */
+    private const val LEGACY_DEVICE_FILE_NAME = "capture_deploy.properties"
 
     @Volatile
     private var cached: DeployConfig? = null
@@ -25,18 +27,18 @@ object DeployConfigStore {
 
     /**
      * Reads build-time values and the device file. Release builds only get the server for the app
-     * usage upload at build time (see app/build.gradle) and never read the device file.
+     * usage upload and paranoid mode at build time (see app/build.gradle) and never read the device file.
      */
     fun load(context: Context): DeployConfig {
         val config = if (BuildConfig.DEBUG) {
-            DeployConfig.resolve(buildTimeValues(), readDeviceFile(deviceFile(context)))
+            DeployConfig.resolve(buildTimeValues(), readDeviceFile(context))
         } else {
             DeployConfig.resolve(buildTimeValues(), emptyMap())
         }
         config.warnings.forEach { Timber.w("Deploy config: $it") }
         Timber.i(
-            "Deploy config: upload=${config.uploadEnabled} (${config.uploadUrl.ifEmpty { "no server" }}), " +
-                "appUsageUpload=${config.appUsageUploadEnabled}, " +
+            "Deploy config: server=${config.serverUrl.ifEmpty { "-" }}, upload=${config.uploadEnabled}, " +
+                "appUsageUpload=${config.appUsageUploadEnabled}, paranoid=${config.paranoidMode}, " +
                 "autostart=${config.captureAutoStart}, skipOnboarding=${config.skipOnboarding}, " +
                 "label=${config.deviceLabel.ifEmpty { "-" }}"
         )
@@ -65,13 +67,23 @@ object DeployConfigStore {
     fun deviceFile(context: Context) = File(context.filesDir, DEVICE_FILE_NAME)
 
     private fun buildTimeValues(): Map<String, String> = mapOf(
-        Keys.UPLOAD_URL to BuildConfig.CAPTURE_UPLOAD_URL,
-        Keys.UPLOAD_TOKEN to BuildConfig.CAPTURE_UPLOAD_TOKEN,
+        Keys.SERVER_URL to BuildConfig.SERVER_URL,
+        Keys.SERVER_TOKEN to BuildConfig.SERVER_TOKEN,
         Keys.UPLOAD_ENABLED to BuildConfig.CAPTURE_UPLOAD_ENABLED,
         Keys.APP_USAGE_UPLOAD_ENABLED to BuildConfig.APP_USAGE_UPLOAD_ENABLED,
         Keys.AUTOSTART to BuildConfig.CAPTURE_AUTOSTART,
         Keys.SKIP_ONBOARDING to BuildConfig.CAPTURE_SKIP_ONBOARDING,
+        Keys.PARANOID_MODE to BuildConfig.PARANOID_MODE,
     )
+
+    private fun readDeviceFile(context: Context): Map<String, String> {
+        val file = deviceFile(context)
+        if (file.isFile) return readDeviceFile(file)
+        val legacy = File(context.filesDir, LEGACY_DEVICE_FILE_NAME)
+        if (!legacy.isFile) return emptyMap()
+        Timber.w("Deploy config: reading ${legacy.name}, rename it to $DEVICE_FILE_NAME")
+        return readDeviceFile(legacy)
+    }
 
     private fun readDeviceFile(file: File): Map<String, String> {
         if (!file.isFile) return emptyMap()

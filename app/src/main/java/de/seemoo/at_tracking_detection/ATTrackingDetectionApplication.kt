@@ -28,6 +28,7 @@ import de.seemoo.at_tracking_detection.database.repository.NotificationRepositor
 import de.seemoo.at_tracking_detection.database.repository.ScanRepository
 import de.seemoo.at_tracking_detection.detection.LocationProvider
 import de.seemoo.at_tracking_detection.detection.PermanentBluetoothScanner
+import de.seemoo.at_tracking_detection.detection.ParanoidMode
 import de.seemoo.at_tracking_detection.notifications.NotificationService
 import de.seemoo.at_tracking_detection.ui.OnboardingActivity
 import de.seemoo.at_tracking_detection.util.ATTDLifecycleCallbacks
@@ -125,10 +126,12 @@ class ATTrackingDetectionApplication : Application(), Configuration.Provider {
             Timber.v("File tree planted")
         }
 
-        // Debug builds: capture settings fixed before deployment (capture_deploy.properties at build
-        // time, or per phone in files/capture_deploy.properties). Must run before any activity
-        // starts, so a preconfigured phone skips onboarding and starts capturing on first launch.
+        // Settings fixed before deployment (deploy.properties at build time, or per phone in
+        // files/deploy.properties in debug builds). Must run before any activity starts, so a
+        // preconfigured phone skips onboarding and starts capturing on first launch.
         val deployConfig = DeployConfigStore.load(this)
+        // Every start, before the permanent scanner starts below: PARANOID_MODE locks the sensitivity
+        ParanoidMode.enforce(deployConfig)
         if (DeployConfigStore.applyOnce(deployConfig) && CaptureUploadConfig.isActive) {
             // Catch up on sessions processed before the upload was configured
             GlobalScope.launch(Dispatchers.Default) {

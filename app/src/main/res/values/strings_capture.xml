@@ -10,7 +10,7 @@
     <string name="capture_findings_title">Capture mode: devices moved with you</string>
     <string name="capture_findings_text">%1$d device(s) followed you during the last recording. See the capture debug screen for details.</string>
     <!-- Capture permissions asked at startup (CapturePermissionRequester). PLACEHOLDER texts:
-         replace the *_title/*_message strings with the final justification, see docs/capture-deploy.md. -->
+         replace the *_title/*_message strings with the final justification, see docs/deploy.md. -->
     <string name="capture_permission_background_location_title">[TODO] Allow location all the time</string>
     <string name="capture_permission_background_location_message">[TODO justification] Capture mode needs location access \"All the time\" to keep recording your route in the background and after a restart. On the next screen, choose \"Allow all the time\".</string>
     <string name="capture_permission_continue">Continue</string>

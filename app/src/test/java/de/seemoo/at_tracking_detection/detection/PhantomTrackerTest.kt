@@ -256,6 +256,28 @@ class PhantomTrackerTest {
         assertFalse(TrackingDetectorWorker.throwNotification(device, true, beacons, now.plusDays(2)))
     }
 
+    @Test fun paranoidModeWarnsOnFirstSightingEvenWhenStationary() = runBlocking {
+        every { SharedPrefs.riskSensitivity } returns ParanoidMode.SENSITIVITY
+        observe(42)
+        val device = requireNotNull(devices.getDevice(PHANTOM))
+        assertTrue(TrackingDetectorWorker.throwNotification(device, true, beacons, now))
+        assertTrue(TrackingDetectorWorker.throwNotification(device, false, beacons, now))
+    }
+
+    @Test fun paranoidModeRepeatsAfterMinutesButOnlyForNewSightings() = runBlocking {
+        every { SharedPrefs.riskSensitivity } returns ParanoidMode.SENSITIVITY
+        observe(42)
+        val device = requireNotNull(devices.getDevice(PHANTOM))
+        device.lastNotificationSent = now.plusSeconds(1)
+        val cooldown = ParanoidMode.MINUTES_BETWEEN_NOTIFICATIONS
+        assertFalse(TrackingDetectorWorker.throwNotification(device, true, beacons, now.plusMinutes(cooldown - 1)))
+        // Cooldown over, but nothing seen since the last warning
+        assertFalse(TrackingDetectorWorker.throwNotification(device, true, beacons, now.plusMinutes(cooldown).plusSeconds(2)))
+        now = now.plusMinutes(cooldown).plusSeconds(1)
+        observe(42)
+        assertTrue(TrackingDetectorWorker.throwNotification(device, true, beacons, now.plusSeconds(1)))
+    }
+
     @Test fun genuineWarningsRemainSuppressedAlongsidePhantom() = runBlocking {
         repeat(4) { observe(it + 1); now = now.plusHours(1) }
         repeat(3) { index ->

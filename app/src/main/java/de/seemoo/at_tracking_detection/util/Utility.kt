@@ -117,6 +117,7 @@ object Utility {
             "low" -> 0
             "medium" -> 1
             "high" -> 2
+            de.seemoo.at_tracking_detection.detection.ParanoidMode.SENSITIVITY -> 3
             else -> -1
         }
     }
@@ -333,11 +334,13 @@ object Utility {
     fun getSkipDevice(deviceType: DeviceType): Boolean {
         val securityLevel = SharedPrefs.riskSensitivity
 
-        // Skip Samsung Find My Mobile and Apple devices if security level is set to high as this causes a lot of false positives
+        // Skip Samsung Find My Mobile and Apple devices unless the security level is high (or paranoid), as this causes a lot of false positives
+        val includeNoisyDevices = securityLevel == "high" ||
+            securityLevel == de.seemoo.at_tracking_detection.detection.ParanoidMode.SENSITIVITY
         if (deviceType == DeviceType.SAMSUNG_FIND_MY_MOBILE) {
-            return securityLevel != "high"
+            return !includeNoisyDevices
         } else if (deviceType == DeviceType.APPLE) {
-            return securityLevel != "high"
+            return !includeNoisyDevices
         }
 
         return false

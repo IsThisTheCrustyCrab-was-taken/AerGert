@@ -12,6 +12,8 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import de.seemoo.at_tracking_detection.server.ServerClient
+import de.seemoo.at_tracking_detection.server.UploadOutcome
 
 /**
  * DEBUG ONLY, for live debugging: sends the samples and location fixes of every capture flush (about every 5 s) to
@@ -47,7 +49,7 @@ class LiveScanUploader(private val context: Context, scope: CoroutineScope) {
         if (!isUnmetered()) return
         val body = ByteArrayOutputStream().also { CaptureUploadRecords.writeScanBody(it, batch.locations, batch.samples) }.toByteArray()
         val sha256 = MessageDigest.getInstance("SHA-256").digest(body).joinToString("") { "%02x".format(it) }
-        val outcome = CaptureUploadClient.fromConfig()
+        val outcome = ServerClient.fromConfig()
             .putScan(DeviceIdentity.deviceId(context), batch.timestampMillis, body, sha256)
         if (outcome is UploadOutcome.Success) {
             Timber.d("Live scan upload: ${batch.samples.size} samples, ${batch.locations.size} fixes, ${body.size} bytes (${outcome.message})")

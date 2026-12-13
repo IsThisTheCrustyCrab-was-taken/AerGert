@@ -257,4 +257,6 @@ fastlane/FastlaneRunner
 # End of https://www.toptal.com/developers/gitignore/api/fastlane
 
 # Capture deploy config (upload server credentials)
+/deploy.properties
+# Old name, still ignored so it is never committed by accident
 /capture_deploy.properties

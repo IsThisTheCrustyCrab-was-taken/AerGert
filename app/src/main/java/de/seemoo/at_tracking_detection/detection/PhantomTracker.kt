@@ -4,8 +4,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.room.withTransaction
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadClient
-import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadConfig
 import de.seemoo.at_tracking_detection.database.AppDatabase
 import de.seemoo.at_tracking_detection.database.models.Beacon
 import de.seemoo.at_tracking_detection.database.models.Scan
@@ -21,6 +19,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import de.seemoo.at_tracking_detection.server.ServerClient
+import de.seemoo.at_tracking_detection.server.ServerConfig
 
 /** One tracker the demo server wants this phone to "see" (an entry of `GET v1/devices/{deviceId}/trackers`). */
 data class PhantomTrackerSpec(
@@ -35,12 +35,12 @@ data class PhantomTrackerSpec(
     val uniqueId: String get() = UUID.nameUUIDFromBytes("phantom:${type.name}:$id".toByteArray()).toString()
 }
 
-/** Asks the demo server which phantom trackers to record. Same server, token and device ID as the capture upload ([DeviceIdentity]). */
+/** Asks the demo server which phantom trackers to record. [ServerConfig] server and token, [DeviceIdentity] device ID. */
 open class PhantomTrackerSource @Inject constructor() {
     /** The current list, or null if no server is configured or it did not answer. */
     open suspend fun fetch(): List<PhantomTrackerSpec>? = withContext(Dispatchers.IO) {
-        if (!CaptureUploadConfig.isConfigured) return@withContext null
-        val body = CaptureUploadClient.fromConfig().trackers(DeviceIdentity.deviceId())
+        if (!ServerConfig.isConfigured) return@withContext null
+        val body = ServerClient.fromConfig().trackers(DeviceIdentity.deviceId())
             ?: return@withContext null
         try {
             PhantomTracker.parseTrackers(body)

@@ -108,8 +108,8 @@ class TrackingDetectorWorker @AssistedInject constructor(
             val lastNotificationSent = device.lastNotificationSent
             if (lastNotificationSent != null) {
                 // For subsequent notifications, enforce a minimum wait time between notifications (for the same tracker)
-                val minHoursBetweenNotifications: Long = RiskLevelEvaluator.getHoursBetweenNotifications()
-                if (Duration.between(lastNotificationSent, now).toHours() < minHoursBetweenNotifications) {
+                val minMinutesBetweenNotifications: Long = RiskLevelEvaluator.getMinutesBetweenNotifications()
+                if (Duration.between(lastNotificationSent, now).toMinutes() < minMinutesBetweenNotifications) {
                     return false
                 }
                 if (lastNotificationSent > considerDetectionEventSince && lastNotificationSent < now) {
@@ -119,7 +119,7 @@ class TrackingDetectorWorker @AssistedInject constructor(
 
             val detectionEvents: List<Beacon> = beaconRepository.getDeviceBeaconsSince(deviceIdentifier, considerDetectionEventSince)
 
-            if (detectionEvents.size < RiskLevelEvaluator.NUMBER_OF_BEACONS_BEFORE_ALARM) {
+            if (detectionEvents.size < RiskLevelEvaluator.getNumberOfBeaconsBeforeAlarm()) {
                 return false
             }
 

@@ -18,6 +18,7 @@ import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.BuildConfig
 import de.seemoo.at_tracking_detection.R
 import de.seemoo.at_tracking_detection.capture.CaptureService
+import de.seemoo.at_tracking_detection.detection.ParanoidMode
 import de.seemoo.at_tracking_detection.detection.PermanentBluetoothScanner
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.util.Utility
@@ -49,7 +50,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
             val entries = resources.getStringArray(R.array.devicesFilter).toMutableList()
             val entryValues = resources.getStringArray(R.array.devicesFilterValue).toMutableList()
 
-            if (sensitivity == "high") {
+            // Paranoid includes everything high does
+            if (sensitivity == "high" || sensitivity == ParanoidMode.SENSITIVITY) {
                 // Add samsung_find_my_mobile if not already present
                 if (!entryValues.contains("samsung_find_my_mobile")) {
                     entries.add(getString(R.string.samsung_find_my_mobile_name))
@@ -81,6 +83,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
 
         riskSensitivityPref?.value?.let { updateDevicesFilter(it) }
+
+        if (ParanoidMode.isLocked) {
+            // PARANOID_MODE in the deploy config: the app enforces it at every start, show it as fixed
+            riskSensitivityPref?.value = ParanoidMode.SENSITIVITY
+            riskSensitivityPref?.isEnabled = false
+            riskSensitivityPref?.setSummary(R.string.settings_risk_sensitivity_locked_summary)
+            findPreference<SwitchPreferenceCompat>("use_permanent_bluetooth_scanner")?.apply {
+                isEnabled = false
+                setSummary(R.string.settings_permanent_scanning_locked_summary)
+            }
+        }
 
         riskSensitivityPref?.setOnPreferenceChangeListener { _, newValue ->
             updateDevicesFilter(newValue as String)
@@ -190,6 +203,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
             when (preferenceKey) {
                 "advanced_mode" -> {
                     setAdvancedModeButtonVisibility()
+                }
+                "risk_sensitivity" -> {
+                    if (ParanoidMode.isActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        // Through the switch, so it shows the change and its listener starts the scanner
+                        findPreference<SwitchPreferenceCompat>("use_permanent_bluetooth_scanner")?.isChecked = true
+                    }
+                    // A running scan window keeps its length; start a new one with the new length now
+                    PermanentBluetoothScanner.restartPhantomWindow()
                 }
                 "share_data" -> {
                     if (SharedPrefs.shareData) {

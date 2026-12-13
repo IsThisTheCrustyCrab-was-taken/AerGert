@@ -1,6 +1,7 @@
-package de.seemoo.at_tracking_detection.capture.upload
+package de.seemoo.at_tracking_detection.server
 
 import de.seemoo.at_tracking_detection.appusage.AppUsageUploadRecords
+import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadConfig
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -24,10 +25,10 @@ sealed interface UploadOutcome {
 
     /** 401/403: wrong token, stop the run. */
     data class Unauthorized(val code: Int) : UploadOutcome {
-        override val message get() = "HTTP $code (check CAPTURE_UPLOAD_TOKEN in capture_deploy.properties)"
+        override val message get() = "HTTP $code (check SERVER_TOKEN in deploy.properties)"
     }
 
-    /** CAPTURE_UPLOAD_URL is not a valid http(s) URL: stop the run. */
+    /** SERVER_URL is not a valid http(s) URL: stop the run. */
     data class Misconfigured(override val message: String) : UploadOutcome
 
     /** Network error, 408, 429 or 5xx: try again later. */
@@ -40,10 +41,10 @@ sealed interface UploadOutcome {
 }
 
 /**
- * Minimal blocking HTTP client for the debug upload server. Call from a background thread.
+ * Minimal blocking HTTP client for our server ([ServerConfig]). Call from a background thread.
  * Neither the token nor request bodies are ever logged.
  */
-class CaptureUploadClient(
+class ServerClient(
     baseUrl: String,
     private val token: String,
     private val http: OkHttpClient = defaultClient,
@@ -72,7 +73,7 @@ class CaptureUploadClient(
     )
 
     /**
-     * One live scan batch (`PUT v1/devices/{deviceId}/scans/{timestampMillis}`), see [LiveScanUploader].
+     * One live scan batch (`PUT v1/devices/{deviceId}/scans/{timestampMillis}`), see [de.seemoo.at_tracking_detection.capture.upload.LiveScanUploader].
      * Gives up after [LIVE_TIMEOUT_SECONDS]: the next batch follows a few seconds later anyway.
      */
     fun putScan(deviceId: String, timestampMillis: Long, body: ByteArray, sha256Hex: String): UploadOutcome = execute(
@@ -121,7 +122,7 @@ class CaptureUploadClient(
     private fun url(path: String): HttpUrl? = base?.newBuilder()?.addPathSegments(path)?.build()
 
     private fun execute(request: Request.Builder?, client: OkHttpClient = http): UploadOutcome = if (request == null) {
-        UploadOutcome.Misconfigured("Invalid CAPTURE_UPLOAD_URL")
+        UploadOutcome.Misconfigured("Invalid SERVER_URL")
     } else try {
         client.newCall(request.header("Authorization", "Bearer $token").build()).execute().use { response ->
             val code = response.code
@@ -152,7 +153,7 @@ class CaptureUploadClient(
 
         /** [defaultClient] plus the extra CA from the deploy config, if one was set at build time. */
         private val configuredClient: OkHttpClient by lazy {
-            val pem = CaptureUploadConfig.caCertPem
+            val pem = ServerConfig.caCertPem
             if (pem.isBlank()) {
                 defaultClient
             } else {
@@ -161,7 +162,7 @@ class CaptureUploadClient(
             }
         }
 
-        /** Client for the server, token and CA of [CaptureUploadConfig]. */
-        fun fromConfig() = CaptureUploadClient(CaptureUploadConfig.baseUrl, CaptureUploadConfig.token, configuredClient)
+        /** Client for the server, token and CA of [ServerConfig]. */
+        fun fromConfig() = ServerClient(ServerConfig.baseUrl, ServerConfig.token, configuredClient)
     }
 }

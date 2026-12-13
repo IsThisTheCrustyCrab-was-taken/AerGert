@@ -5,8 +5,6 @@ import android.os.Build
 import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.BuildConfig
 import de.seemoo.at_tracking_detection.capture.deploy.DeployConfigStore
-import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadClient
-import de.seemoo.at_tracking_detection.capture.upload.UploadOutcome
 import de.seemoo.at_tracking_detection.util.AppUsageTracker
 import de.seemoo.at_tracking_detection.util.AppUsageTracker.AppUsageSession
 import de.seemoo.at_tracking_detection.util.DeviceIdentity
@@ -24,6 +22,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import de.seemoo.at_tracking_detection.server.ServerClient
+import de.seemoo.at_tracking_detection.server.UploadOutcome
 
 /**
  * Uploads app usage to the home server (`docs/api/capture-upload-api.yaml`, `putAppUsageDay`), one
@@ -75,7 +75,7 @@ object AppUsageUploader {
 
     private fun uploadPendingLocked(context: Context, isStopped: () -> Boolean): RunResult {
         if (!AppUsageUploadConfig.isActive) return RunResult.DONE
-        val client = CaptureUploadClient.fromConfig()
+        val client = ServerClient.fromConfig()
         val deviceId = DeviceIdentity.deviceId(context)
 
         AppUsageTracker.markAllDaysPendingUploadOnce(context)
@@ -115,7 +115,7 @@ object AppUsageUploader {
 
     private fun upload(
         context: Context,
-        client: CaptureUploadClient,
+        client: ServerClient,
         deviceId: String,
         day: String,
         sessions: List<AppUsageSession>,
