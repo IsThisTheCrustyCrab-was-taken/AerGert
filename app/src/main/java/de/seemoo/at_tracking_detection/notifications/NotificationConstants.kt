@@ -5,6 +5,8 @@ object NotificationConstants {
     const val INFO_CHANNEL_ID = "info_channel"
     /** Ongoing notification while capture mode is recording. */
     const val CAPTURE_CHANNEL_ID = "capture_channel"
+    /** Ongoing notification while app usage is uploaded live (see AppUsageLiveService). */
+    const val APP_USAGE_CHANNEL_ID = "app_usage_channel"
     const val FALSE_ALARM_ACTION = "de.seemoo.at_tracking_detection.FALSE_ALARM"
     const val IGNORE_DEVICE_ACTION = "de.seemoo.at_tracking_detection.IGNORE_DEVICE"
     const val CLICKED_ACTION = "de.seemoo.at_tracking_detection.CLICKED_ACTION"

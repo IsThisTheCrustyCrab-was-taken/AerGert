@@ -38,6 +38,7 @@ import de.seemoo.at_tracking_detection.util.ble.BluetoothEventManager
 import de.seemoo.at_tracking_detection.worker.BackgroundWorkScheduler
 import de.seemoo.at_tracking_detection.worker.SetExactAlarmPermissionChangedReceiver
 import fr.bipi.treessence.file.FileLoggerTree
+import de.seemoo.at_tracking_detection.appusage.AppUsageUploader
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -192,6 +193,11 @@ class ATTrackingDetectionApplication : Application(), Configuration.Provider {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedPrefs.usePermanentBluetoothScanner) {
             PermanentBluetoothScanner.scan()
         }
+
+        // Send newly recorded app usage to the home server right away (only when a server is
+        // configured, see AppUsageUploadConfig), and catch up on days still pending from earlier
+        AppUsageTracker.onSessionsRecorded = { AppUsageUploader.uploadNow(it) }
+        AppUsageUploader.uploadNow(this)
 
         // Initiate permanent app tracking in the background (near-live while the process is alive)
         AppUsageTracker.startPermanentAppTracking(this)

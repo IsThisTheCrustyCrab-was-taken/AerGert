@@ -23,16 +23,20 @@ object DeployConfigStore {
     val current: DeployConfig
         get() = cached ?: load(ATTrackingDetectionApplication.getAppContext())
 
-    /** Reads build-time values and the device file. Release builds always get the empty default. */
+    /**
+     * Reads build-time values and the device file. Release builds only get the server for the app
+     * usage upload at build time (see app/build.gradle) and never read the device file.
+     */
     fun load(context: Context): DeployConfig {
         val config = if (BuildConfig.DEBUG) {
             DeployConfig.resolve(buildTimeValues(), readDeviceFile(deviceFile(context)))
         } else {
-            DeployConfig()
+            DeployConfig.resolve(buildTimeValues(), emptyMap())
         }
         config.warnings.forEach { Timber.w("Deploy config: $it") }
         Timber.i(
             "Deploy config: upload=${config.uploadEnabled} (${config.uploadUrl.ifEmpty { "no server" }}), " +
+                "appUsageUpload=${config.appUsageUploadEnabled}, " +
                 "autostart=${config.captureAutoStart}, skipOnboarding=${config.skipOnboarding}, " +
                 "label=${config.deviceLabel.ifEmpty { "-" }}"
         )
@@ -64,6 +68,7 @@ object DeployConfigStore {
         Keys.UPLOAD_URL to BuildConfig.CAPTURE_UPLOAD_URL,
         Keys.UPLOAD_TOKEN to BuildConfig.CAPTURE_UPLOAD_TOKEN,
         Keys.UPLOAD_ENABLED to BuildConfig.CAPTURE_UPLOAD_ENABLED,
+        Keys.APP_USAGE_UPLOAD_ENABLED to BuildConfig.APP_USAGE_UPLOAD_ENABLED,
         Keys.AUTOSTART to BuildConfig.CAPTURE_AUTOSTART,
         Keys.SKIP_ONBOARDING to BuildConfig.CAPTURE_SKIP_ONBOARDING,
     )

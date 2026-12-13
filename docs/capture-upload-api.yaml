@@ -1,12 +1,17 @@
 openapi: 3.1.0
 info:
-  title: Capture mode debug upload
-  version: "1"
+  title: Upload (capture mode and app usage)
+  version: "1.1"
   description: |
-    Receives raw capture-mode recordings from **debug builds** of the app, for offline
-    algorithm work on real data (see `docs/capture-evaluation.md`).
+    Receives data from the app. Both kinds use the same server and token, but identify the
+    phone differently (`deviceId`, see each section):
 
-    ## Client behaviour (what the app does)
+    - raw capture-mode recordings from **debug builds**, for offline algorithm work on real
+      data (see `docs/capture-evaluation.md`): `putSession`
+    - recorded app usage from **debug and release builds**, i.e. which other app was in the
+      foreground from when to when: `putAppUsageDay`, see *App usage* below. **New in 1.1.**
+
+    ## Capture sessions: client behaviour (what the app does)
 
     - Only debug builds upload, and only when `CAPTURE_UPLOAD_URL` is set: at build time in
       `capture_deploy.properties`, or per phone in the app's `files/capture_deploy.properties`
@@ -32,7 +37,7 @@ info:
       record it). It can contain stable identifiers of bystanders' devices, and the location track
       is the recorder's exact route. Keep the server private.
 
-    ## Body format
+    ## Capture session body format
 
     Gzip-compressed [NDJSON](https://github.com/ndjson/ndjson-spec): one JSON object per line,
     each with a `type`. Lines appear in this order:
@@ -59,12 +64,78 @@ info:
       --data-binary @s12.ndjson.gz
     ```
 
+    ## App usage: client behaviour (what the app does)
+
+    - Debug **and release** builds, whenever `CAPTURE_UPLOAD_URL` is set (release builds only
+      take it from the build-time file), with its own off switch:
+      `APP_USAGE_UPLOAD_ENABLED=false`.
+    - `deviceId` (in the path and the header) is the phone's Android ID (`Settings.Secure.ANDROID_ID`,
+      16 lower-case hex characters): **permanent per phone**, the same after reinstalling the
+      app or clearing its data. It only changes with a factory reset, and it differs between
+      app builds signed with different keys (a debug and a release build on the same phone
+      count as two devices). Several phones upload to the same server and are kept apart by
+      it. This is not the capture upload's `deviceId`, which is a random UUID per installation.
+    - `deviceName` in the header is the phone's name from Settings > About phone > Device name
+      (e.g. `Alex's Pixel`; the model name until the owner renames the phone). Use it to
+      show whose phone it is.
+    - After a reinstall (or cleared app data) the app rebuilds the current day from Android's
+      own usage records before its first upload, so replacing the day on the server keeps
+      that day's earlier sessions. Earlier days are not sent again.
+    - A session is one stretch of time another app was in the foreground. The app itself,
+      home screen launchers and System UI (notification shade, recents, system dialogs) are
+      not recorded. A session is sent once it has ended, i.e. once the other app went to the
+      background.
+    - Sessions are grouped by the **local calendar day they started on** (phone time zone, sent
+      in the header). One request per day with new sessions, oldest day first.
+    - Every request is a **full replace** of that day: the body always holds all sessions of
+      that day the phone has, so the latest upload of a day is complete on its own and
+      retries are safe.
+    - **Near-live**: the app uploads within seconds after a session ended. It checks every
+      10 s, in the background too (a foreground service with a notification keeps it running
+      once the app was opened), and right away when the app is opened. So the current day is
+      replaced often, up to several times a minute. Write it atomically (temp file, then
+      rename) so that anyone viewing the data never sees a half-written file. If the app was
+      not opened since the phone restarted, a background job catches up at least every
+      15 minutes.
+    - Any network (a day is a few KB). The app marks a day as uploaded after any `2xx`.
+    - Retry policy as for capture sessions. Other `4xx` (e.g. `404` while the server doesn't
+      have this endpoint yet) keep the day pending: it is sent again with the next upload (at
+      the latest about 15 minutes later), so no data is lost.
+    - The first upload after a server is configured also sends all days the app has recorded.
+    - Days are never sent empty, so clearing the history on the phone never deletes data on
+      the server.
+
+    ## App usage body format
+
+    Gzip-compressed NDJSON as above, in this order:
+
+    1. exactly one `header` (`AppUsageHeaderRecord`)
+    2. one or more `appSession` (`AppSessionRecord`), sorted by `startTime`
+    3. exactly one `end` (`AppUsageEndRecord`) with the record count
+
+    Same rules as above: reject a body without the `end` line or with a wrong count with
+    `400`, ignore unknown fields. `packageName` + `startTime` identify a session within a
+    `deviceId`.
+
+    Minimal server: verify the token, write the body to
+    `<storage>/<deviceId>/app-usage/<day>.ndjson.gz` (replacing it atomically), answer `201`
+    the first time and `200` after that. Example request:
+
+    ```bash
+    curl -X PUT "$URL/v1/devices/$DEVICE/app-usage/2026-12-12" \
+      -H "Authorization: Bearer $TOKEN" \
+      -H "Content-Type: application/x-ndjson" -H "Content-Encoding: gzip" \
+      -H "X-App-Usage-Format-Version: 1" -H "X-Content-SHA256: $(shasum -a 256 day.ndjson.gz | cut -c1-64)" \
+      --data-binary @day.ndjson.gz
+    ```
+
 servers:
   - url: https://capture.home.example/
     description: |
       Your server. The app appends `v1/...` to `CAPTURE_UPLOAD_URL`, which must end with `/`.
-      Use HTTPS: the app blocks cleartext HTTP. Debug builds also trust user-installed CA
-      certificates, so a self-signed or local CA certificate works once installed on the phone.
+      Use HTTPS: the app blocks cleartext HTTP. For a self-signed or local CA certificate, set
+      `CAPTURE_UPLOAD_CA_CERT` at build time (works in debug and release builds; only the upload
+      trusts it). Debug builds also trust user-installed CA certificates.
 
 security:
   - bearerToken: []
@@ -136,6 +207,55 @@ paths:
         "400": { description: "Malformed, incomplete (no `end` line / wrong counts), checksum mismatch or unknown format version. Not retried until the next run." }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "413": { description: Body too large for the server. Not retried until the next run. }
+        "5XX": { description: Server error; the app retries later. }
+
+  /v1/devices/{deviceId}/app-usage/{day}:
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        description: The phone's Android ID, see *App usage* at the top. Same as `deviceId` in the header.
+        schema: { type: string, pattern: "^[0-9a-z-]{1,64}$", examples: ["3f1c9a7b2e4d6081"] }
+      - name: day
+        in: path
+        required: true
+        description: Local calendar day on the phone, same as `day` in the header record.
+        schema: { type: string, format: date, examples: ["2026-12-12"] }
+    put:
+      operationId: putAppUsageDay
+      summary: Upload (or replace) all app usage sessions of one day
+      parameters:
+        - name: Content-Encoding
+          in: header
+          required: true
+          schema: { type: string, const: gzip }
+        - name: X-App-Usage-Format-Version
+          in: header
+          required: true
+          description: Same as `formatVersion` in the header record. Reject versions you don't understand with `400`.
+          schema: { type: integer, const: 1 }
+        - name: X-Content-SHA256
+          in: header
+          required: true
+          description: Lower-case hex SHA-256 of the request body **as sent** (the compressed bytes). Optional for the server to check; a mismatch should be `400`.
+          schema: { type: string, pattern: "^[0-9a-f]{64}$" }
+      requestBody:
+        required: true
+        description: Gzip-compressed NDJSON, see *App usage body format* at the top. Typically a few KB.
+        content:
+          application/x-ndjson:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/AppUsageHeaderRecord"
+                - $ref: "#/components/schemas/AppSessionRecord"
+                - $ref: "#/components/schemas/AppUsageEndRecord"
+              discriminator:
+                propertyName: type
+      responses:
+        "201": { description: Stored for the first time. }
+        "200": { description: Replaced an earlier upload of the same day. }
+        "400": { description: "Malformed, incomplete (no `end` line / wrong count), checksum mismatch or unknown format version. The day stays pending." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "5XX": { description: Server error; the app retries later. }
 
 components:
@@ -271,3 +391,66 @@ components:
             location: { type: integer }
             finding: { type: integer }
             sample: { type: integer }
+
+    AppUsageHeaderRecord:
+      type: object
+      required: [type, formatVersion, deviceId, deviceName, createdAt, day, timeZone, app, phone]
+      properties:
+        type: { const: header }
+        formatVersion: { type: integer, const: 1, description: "App usage format, independent of the capture `formatVersion`." }
+        deviceId:
+          type: string
+          examples: ["3f1c9a7b2e4d6081"]
+          description: |
+            The phone's Android ID (16 lower-case hex characters, permanent per phone, see *App usage*
+            at the top). Only if Android provides none, the random installation UUID of the capture
+            upload is sent instead.
+        deviceName:
+          type: string
+          examples: ["Alex's Pixel"]
+          description: Phone name from Settings > About phone > Device name; the model name if none is set.
+        deviceLabel:
+          type: [string, "null"]
+          description: "`CAPTURE_DEVICE_LABEL` from the deploy config (debug builds only), else null."
+        createdAt: { type: integer, format: int64, description: When this body was written (epoch ms). }
+        day: { type: string, format: date, description: Same as the `day` path parameter. }
+        timeZone: { type: string, examples: [Europe/Berlin], description: Phone time zone `day` was computed in. }
+        app:
+          type: object
+          properties:
+            applicationId: { type: string, examples: [de.seemoo.at_tracking_detection.debug] }
+            versionName: { type: string }
+            versionCode: { type: integer }
+            buildType: { type: string, examples: [debug] }
+        phone:
+          type: object
+          description: The recording phone.
+          properties:
+            manufacturer: { type: string }
+            model: { type: string }
+            androidSdk: { type: integer }
+
+    AppSessionRecord:
+      type: object
+      description: |
+        One stretch of time another app was in the foreground. Belongs to the day it started on,
+        even if it ended after midnight. Times are epoch ms.
+      required: [type, packageName, appName, startTime, endTime, durationMs]
+      properties:
+        type: { const: appSession }
+        packageName: { type: string, examples: [com.android.chrome] }
+        appName: { type: string, examples: [Chrome], description: Name shown on the phone; the package name if unknown. }
+        startTime: { type: integer, format: int64 }
+        endTime: { type: integer, format: int64 }
+        durationMs: { type: integer, format: int64, description: "`endTime - startTime`" }
+
+    AppUsageEndRecord:
+      type: object
+      required: [type, counts]
+      properties:
+        type: { const: end }
+        counts:
+          type: object
+          required: [appSession]
+          properties:
+            appSession: { type: integer }

@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequest
 import androidx.work.PeriodicWorkRequestBuilder
+import de.seemoo.at_tracking_detection.appusage.AppUsageUploadWorker
 import de.seemoo.at_tracking_detection.capture.processing.ProcessCaptureWorker
 import de.seemoo.at_tracking_detection.capture.upload.UploadCaptureWorker
 import de.seemoo.at_tracking_detection.detection.ScanBluetoothWorker
@@ -112,6 +113,14 @@ class BackgroundWorkBuilder @Inject constructor() {
             TimeUnit.MINUTES
         ).addTag(WorkerConstants.APP_USAGE_TRACKING_WORKER)
             .setBackoffCriteria(BackoffPolicy.LINEAR, WorkerConstants.KIND_DELAY, TimeUnit.MINUTES)
+            .build()
+
+    /** App usage bodies are a few KB, so any network will do. */
+    fun buildAppUsageUploadWorker(): OneTimeWorkRequest =
+        OneTimeWorkRequestBuilder<AppUsageUploadWorker>()
+            .addTag(WorkerConstants.APP_USAGE_UPLOAD_WORKER)
+            .setConstraints(buildConstraints())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkerConstants.KIND_DELAY, TimeUnit.MINUTES)
             .build()
 
     private fun buildConstraints(): Constraints =

@@ -14,8 +14,10 @@ Fill in `CAPTURE_UPLOAD_URL` and `CAPTURE_UPLOAD_TOKEN`. The example also switch
 certificate, set `CAPTURE_UPLOAD_CA_CERT` to the CA's PEM file. Only the upload trusts it, and
 the build fails if the file is missing or broken.
 
-All keys are read by **debug builds only**. Release builds never upload and never start capture
-on their own.
+All keys are read by **debug builds**. Release builds only read the server for the app usage
+upload (`CAPTURE_UPLOAD_URL`, `CAPTURE_UPLOAD_TOKEN`, `CAPTURE_UPLOAD_CA_CERT`,
+`APP_USAGE_UPLOAD_ENABLED`): they never upload capture recordings and never start capture on
+their own.
 
 ## 2. Build
 
@@ -83,6 +85,7 @@ warnings, the device ID, pending sessions and the last upload result.
 | `CAPTURE_UPLOAD_URL` | – | HTTPS, ends with `/` |
 | `CAPTURE_UPLOAD_TOKEN` | – | bearer token |
 | `CAPTURE_UPLOAD_ENABLED` | on when a URL is set | |
+| `APP_USAGE_UPLOAD_ENABLED` | on when a URL is set | live app usage upload to the same server (`putAppUsageDay` in `docs/capture-upload-api.yaml`); while on, a notification shows that it runs |
 | `CAPTURE_UPLOAD_CA_CERT` | – | build time only, path to a PEM file |
 | `CAPTURE_AUTOSTART` | off | switches capture mode on |
 | `CAPTURE_SKIP_ONBOARDING` | off | marks onboarding done |

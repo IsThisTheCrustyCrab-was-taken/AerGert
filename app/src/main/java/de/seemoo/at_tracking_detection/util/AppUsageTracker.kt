@@ -19,6 +19,7 @@ import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -37,9 +38,18 @@ import java.util.Locale
 object AppUsageTracker {
 
     private const val PREF_LAST_CHECK_TIMESTAMP = "app_usage_last_check_timestamp"
+    /** Local days (ISO `yyyy-MM-dd`) that got new sessions since their last upload. */
+    private const val PREF_PENDING_UPLOAD_DAYS = "app_usage_pending_upload_days"
+    /** Set once the history recorded before the upload was set up has been queued. */
+    private const val PREF_UPLOAD_BACKFILLED = "app_usage_upload_backfilled"
     private const val HISTORY_FILE_NAME = "app_usage_history.json"
     private const val MAX_SAVED_SESSIONS = 5000
-    private const val DEFAULT_BACKGROUND_CHECK_INTERVAL_MS = 30_000L // 30 seconds
+    private const val DEFAULT_BACKGROUND_CHECK_INTERVAL_MS = 10_000L // 10 seconds
+    /**
+     * A background event followed by a foreground event of the same app within this gap is a
+     * transition inside one session (e.g. between two of its activities), not two sessions.
+     */
+    private const val SESSION_MERGE_GAP_MS = 2_000L
     private const val LOOKBACK_WINDOW_MS = 24 * 60 * 60 * 1000L // 24 hours
 
     /**
@@ -51,10 +61,39 @@ object AppUsageTracker {
         "com.android.settings.FallbackHome",
     )
 
+    /**
+     * System packages that are never recorded: they are not apps the user chose to open but parts
+     * of the system UI (notification shade, recents, system dialogs) that would only add noise.
+     */
+    private val IGNORED_PACKAGES = setOf(
+        "com.android.systemui",
+    )
+
+    /**
+     * Whether foreground time of [packageName] counts as app usage. Not for this app in any build
+     * variant (debug and release installed side by side would otherwise record each other).
+     */
+    internal fun isTrackedPackage(packageName: String, ownPackage: String, launcherPackages: Set<String>): Boolean =
+        !isThisApp(packageName, ownPackage) && packageName !in launcherPackages && packageName !in IGNORED_PACKAGES
+
+    /** Whether [packageName] is this app in any build variant. */
+    private fun isThisApp(packageName: String, ownPackage: String): Boolean {
+        val appBase = ownPackage.removeSuffix(".debug").removeSuffix(".release")
+        return packageName == appBase || packageName.startsWith("$appBase.")
+    }
+
     private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     private val gson: Gson = GsonBuilder().setPrettyPrinting().create()
     private val lock = Any()
     private var permanentTrackingJob: Job? = null
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Called after new sessions were added to the history (on the recording thread, keep it short).
+     * The application sets this to upload them to the home server right away.
+     */
+    @Volatile
+    var onSessionsRecorded: ((Context) -> Unit)? = null
 
     /**
      * Represents a discrete session where an application was in the foreground.
@@ -85,11 +124,16 @@ object AppUsageTracker {
 
     /**
      * Represents a raw foreground or background event for processing.
+     * @param className the activity the event is about; an app counts as in the foreground while
+     *   any of its activities is resumed
      */
     internal data class RawEvent(
         val packageName: String,
         val isForeground: Boolean,
-        val timestamp: Long
+        val timestamp: Long,
+        val className: String? = null,
+        /** Device shutdown/startup: ends every running session. */
+        val isDeviceReset: Boolean = false,
     )
 
     /**
@@ -183,6 +227,27 @@ object AppUsageTracker {
     }
 
     /**
+     * Runs one check in the background as soon as possible, e.g. when the app comes back to the
+     * foreground. The session that just ended only counts as final [SESSION_MERGE_GAP_MS] after its
+     * last background event, and that event (the other app's ACTIVITY_STOPPED) can arrive a moment
+     * after this app resumed. So this waits out the gap and checks again shortly after if nothing
+     * was final yet.
+     */
+    fun checkNowAsync(context: Context) {
+        val appContext = context.applicationContext
+        backgroundScope.launch {
+            for (wait in longArrayOf(SESSION_MERGE_GAP_MS + 1_000L, 2_000L)) {
+                delay(wait)
+                try {
+                    if (checkAndRecordNewAppUsage(appContext).isNotEmpty()) break
+                } catch (e: Exception) {
+                    Timber.w(e, "Immediate app usage check failed")
+                }
+            }
+        }
+    }
+
+    /**
      * Stops the permanent background loop if active.
      */
     fun stopPermanentAppTracking() {
@@ -208,20 +273,29 @@ object AppUsageTracker {
         val now = System.currentTimeMillis()
 
         synchronized(lock) {
-            val lastCheck = prefs.getLong(PREF_LAST_CHECK_TIMESTAMP, 0L).let { stored ->
-                if (stored <= 0L) {
-                    // First run: check the past hour
-                    now - (60 * 60 * 1000L)
-                } else {
-                    stored
-                }
+            // First run (fresh install or cleared data): rebuild today from Android's own usage
+            // records, which survive a reinstall. The upload replaces whole days on the server and
+            // the device ID stays the same after a reinstall, so a shorter look back would replace
+            // today's earlier sessions on the server with nothing.
+            val firstRun = prefs.getLong(PREF_LAST_CHECK_TIMESTAMP, 0L) <= 0L
+            val lastCheck = if (firstRun) {
+                startOfDay(now)
+            } else {
+                prefs.getLong(PREF_LAST_CHECK_TIMESTAMP, 0L)
             }
 
-            if (now <= lastCheck) {
+            // Only sessions that ended more than SESSION_MERGE_GAP_MS ago are final: if the app comes
+            // back within that gap, the session continues and would otherwise be stored twice.
+            // The next check takes sessions ending after this cutoff, so none is skipped or repeated.
+            val cutoff = now - SESSION_MERGE_GAP_MS - 1
+            if (cutoff <= lastCheck) {
                 return emptyList()
             }
 
             val newSessions = getAppUsageSessions(appContext, lastCheck, now)
+                // On the first run also leave out sessions that started yesterday: their day would
+                // be uploaded with only them and replace that day on the server
+                .filter { it.endTime <= cutoff && (!firstRun || it.startTime >= lastCheck) }
 
             if (newSessions.isNotEmpty()) {
                 val summaryLines = newSessions.joinToString("\n") { session ->
@@ -229,12 +303,20 @@ object AppUsageTracker {
                 }
                 Timber.i("Recorded ${newSessions.size} completed app session(s):\n$summaryLines")
 
-                // Append to persistent pretty history file
-                saveToHistoryFile(appContext, newSessions)
+                // Append to persistent pretty history file and queue the affected days for upload
+                val added = saveToHistoryFile(appContext, newSessions)
+                addPendingUploadDays(appContext, added.map { dayOf(it.startTime) })
+                if (added.isNotEmpty()) {
+                    try {
+                        onSessionsRecorded?.invoke(appContext)
+                    } catch (e: Exception) {
+                        Timber.w(e, "onSessionsRecorded failed")
+                    }
+                }
             }
 
             // Update timestamp so we don't duplicate sessions on next scan
-            prefs.edit { putLong(PREF_LAST_CHECK_TIMESTAMP, now) }
+            prefs.edit { putLong(PREF_LAST_CHECK_TIMESTAMP, cutoff) }
 
             return newSessions
         }
@@ -257,7 +339,14 @@ object AppUsageTracker {
             return try {
                 val json = file.readText()
                 val type = object : TypeToken<List<AppUsageSession>>() {}.type
-                gson.fromJson<List<AppUsageSession>>(json, type) ?: emptyList()
+                // Sessions of ignored packages recorded by older versions are never handed out, and
+                // of sessions with the same app and start (older versions could store a cut-short
+                // copy next to the full one) only the longest
+                (gson.fromJson<List<AppUsageSession>>(json, type) ?: emptyList())
+                    .filter { it.packageName !in IGNORED_PACKAGES && !isThisApp(it.packageName, context.packageName) }
+                    .groupBy { it.packageName to it.startTime }.values
+                    .map { copies -> copies.maxBy { it.endTime } }
+                    .sortedBy { it.startTime }
             } catch (e: Exception) {
                 Timber.w(e, "Failed to read app usage history file")
                 emptyList()
@@ -281,9 +370,69 @@ object AppUsageTracker {
         }
     }
 
-    private fun saveToHistoryFile(context: Context, newSessions: List<AppUsageSession>) {
+    /** Start of the local calendar day that contains [timestamp], in epoch ms. */
+    private fun startOfDay(timestamp: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
+        Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+
+    /**
+     * Local calendar day (ISO `yyyy-MM-dd`) a session belongs to for the upload: the day it started,
+     * in the phone's current time zone.
+     */
+    fun dayOf(timestamp: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+        Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate().toString()
+
+    /** Days with sessions that were not uploaded yet. */
+    fun pendingUploadDays(context: Context): Set<String> = synchronized(lock) {
+        PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+            .getStringSet(PREF_PENDING_UPLOAD_DAYS, null)?.toSet() ?: emptySet()
+    }
+
+    /**
+     * Queues every day in the history once, so sessions recorded before the upload was set up
+     * reach the server too.
+     */
+    fun markAllDaysPendingUploadOnce(context: Context) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        synchronized(lock) {
+            if (prefs.getBoolean(PREF_UPLOAD_BACKFILLED, false)) return
+            addPendingUploadDays(context, getRecordedHistory(context).map { dayOf(it.startTime) })
+            prefs.edit { putBoolean(PREF_UPLOAD_BACKFILLED, true) }
+        }
+    }
+
+    /** Recorded sessions that started on [day], oldest first. */
+    fun sessionsOnDay(context: Context, day: String): List<AppUsageSession> =
+        getRecordedHistory(context).filter { dayOf(it.startTime) == day }.sortedBy { it.startTime }
+
+    /**
+     * Removes [day] from the pending days after its sessions [uploaded] were uploaded.
+     * If its sessions changed during the upload (added or replaced), it stays pending for the next run.
+     */
+    fun markDayUploaded(context: Context, day: String, uploaded: List<AppUsageSession>) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        synchronized(lock) {
+            if (sessionsOnDay(context, day) != uploaded) return
+            val pending = pendingUploadDays(context) - day
+            prefs.edit { putStringSet(PREF_PENDING_UPLOAD_DAYS, pending) }
+        }
+    }
+
+    private fun addPendingUploadDays(context: Context, days: Collection<String>) {
+        if (days.isEmpty()) return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        synchronized(lock) {
+            prefs.edit { putStringSet(PREF_PENDING_UPLOAD_DAYS, pendingUploadDays(context) + days) }
+        }
+    }
+
+    /**
+     * Adds [newSessions] to the history file. A session is identified by app + start time: one
+     * with the same start as a stored session but a different end replaces it. Returns the sessions
+     * that were new or changed.
+     */
+    private fun saveToHistoryFile(context: Context, newSessions: List<AppUsageSession>): List<AppUsageSession> {
         val file = File(context.filesDir, HISTORY_FILE_NAME)
-        try {
+        return try {
             val existingList: MutableList<AppUsageSession> = if (file.exists()) {
                 val json = file.readText()
                 val type = object : TypeToken<MutableList<AppUsageSession>>() {}.type
@@ -296,9 +445,9 @@ object AppUsageTracker {
                 mutableListOf()
             }
 
-            val existingKeys = existingList.map { "${it.packageName}_${it.startTime}_${it.endTime}" }.toSet()
-            val uniqueNewSessions = newSessions.filter { "${it.packageName}_${it.startTime}_${it.endTime}" !in existingKeys }
-            existingList.addAll(uniqueNewSessions)
+            val uniqueNewSessions = mergeSessions(existingList, newSessions)
+            // Drop sessions of ignored packages recorded by older versions
+            existingList.removeAll { it.packageName in IGNORED_PACKAGES }
 
             // Keep only the most recent sessions up to MAX_SAVED_SESSIONS
             val trimmedList = if (existingList.size > MAX_SAVED_SESSIONS) {
@@ -308,9 +457,31 @@ object AppUsageTracker {
             }
 
             file.writeText(gson.toJson(trimmedList))
+            uniqueNewSessions
         } catch (e: Exception) {
             Timber.w(e, "Failed to persist app usage history")
+            emptyList()
         }
+    }
+
+    /**
+     * Merges [newSessions] into [stored] (kept sorted by start time): a session with the same app
+     * and start as a stored one replaces it. Returns the sessions that were new or changed.
+     */
+    internal fun mergeSessions(
+        stored: MutableList<AppUsageSession>,
+        newSessions: List<AppUsageSession>,
+    ): List<AppUsageSession> {
+        val storedByKey = stored.associateBy { it.packageName to it.startTime }
+        val changed = newSessions
+            .associateBy { it.packageName to it.startTime }.values
+            .filter { storedByKey[it.packageName to it.startTime]?.endTime != it.endTime }
+        if (changed.isEmpty()) return emptyList()
+        val changedKeys = changed.map { it.packageName to it.startTime }.toSet()
+        stored.removeAll { (it.packageName to it.startTime) in changedKeys }
+        stored.addAll(changed)
+        stored.sortBy { it.startTime }
+        return changed
     }
 
     /**
@@ -339,40 +510,47 @@ object AppUsageTracker {
         val appNameCache = mutableMapOf<String, String>()
 
         val rawEvents = mutableListOf<RawEvent>()
+        val deviceResets = mutableListOf<Long>()
 
         val outEvent = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(outEvent)
-            val pkgName = outEvent.packageName ?: continue
+            val eventType = outEvent.eventType
 
-            // Filter out our own app and home launchers
-            if (pkgName == context.packageName || launcherPackages.contains(pkgName)) {
+            // A shutdown or startup ends every running session (an app open while the phone powered
+            // off never reports a pause)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                (eventType == UsageEvents.Event.DEVICE_SHUTDOWN || eventType == UsageEvents.Event.DEVICE_STARTUP)
+            ) {
+                deviceResets += outEvent.timeStamp
                 continue
             }
 
-            val eventType = outEvent.eventType
-            val isForeground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                eventType == UsageEvents.Event.ACTIVITY_RESUMED
-            } else {
-                @Suppress("DEPRECATION")
-                eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
-            }
+            // Events of untracked apps (this app, home screen, System UI) are kept too: when one of
+            // them comes to the front, the tracked app before it has left the foreground
+            val pkgName = outEvent.packageName ?: continue
 
-            val isBackground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                eventType == UsageEvents.Event.ACTIVITY_PAUSED || eventType == UsageEvents.Event.ACTIVITY_STOPPED
-            } else {
-                @Suppress("DEPRECATION")
-                eventType == UsageEvents.Event.MOVE_TO_BACKGROUND
-            }
+            // Only resumed/paused, i.e. ACTIVITY_RESUMED/ACTIVITY_PAUSED (the same values as
+            // MOVE_TO_FOREGROUND/MOVE_TO_BACKGROUND, which also exist on Android 9).
+            // ACTIVITY_STOPPED is ignored on purpose: it arrives late, after the app's next activity
+            // was already resumed (e.g. a splash screen stopping after the main screen opened), so
+            // it does not mean the app left the foreground.
+            @Suppress("DEPRECATION")
+            val isForeground = eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+            @Suppress("DEPRECATION")
+            val isBackground = eventType == UsageEvents.Event.MOVE_TO_BACKGROUND
 
-            if (isForeground) {
-                rawEvents.add(RawEvent(pkgName, true, outEvent.timeStamp))
-            } else if (isBackground) {
-                rawEvents.add(RawEvent(pkgName, false, outEvent.timeStamp))
+            if (isForeground || isBackground) {
+                rawEvents.add(RawEvent(pkgName, isForeground, outEvent.timeStamp, outEvent.className))
             }
         }
 
-        val allSessions = processRawEvents(rawEvents) { pkg ->
+        val allSessions = processRawEvents(
+            rawEvents,
+            deviceResets,
+            // Filter out our own app, home launchers and ignored system packages
+            isTracked = { isTrackedPackage(it, context.packageName, launcherPackages) },
+        ) { pkg ->
             appNameCache.getOrPut(pkg) { resolveAppName(packageManager, pkg) }
         }
 
@@ -423,51 +601,87 @@ object AppUsageTracker {
         }.sortedByDescending { it.totalTimeInForegroundMs }
     }
 
+    /** Session state of one app while walking through the event timeline. */
+    private class SessionState {
+        var start: Long? = null
+        /** When the app left the foreground; null while it is (or may be) in the foreground. */
+        var lastBackground: Long? = null
+        /** Activity the app resumed last, i.e. the one on screen. */
+        var currentActivity: String? = null
+    }
+
     /**
      * Pure function to process raw foreground/background events into completed AppUsageSessions.
+     *
+     * Walks through the events of all apps in time order. Android does not report a pause for
+     * every resume, so a session never depends on matching pairs:
+     * - An app leaves the foreground when the activity it resumed last pauses (a late pause of an
+     *   earlier activity, e.g. a splash screen, is ignored), or at the latest when another app
+     *   (including the home screen) comes to the front, or at a device shutdown/startup.
+     * - If it comes back within [SESSION_MERGE_GAP_MS], the session continues.
+     *
+     * @param rawEvents events of all apps, including untracked ones (home screen, this app): they
+     *   end the sessions of the tracked apps when they come to the front
+     * @param deviceResets times of device shutdowns/startups: they end every running session
+     * @param isTracked whether sessions of a package are recorded
      */
     internal fun processRawEvents(
         rawEvents: List<RawEvent>,
+        deviceResets: List<Long> = emptyList(),
+        isTracked: (String) -> Boolean = { true },
         appNameResolver: (String) -> String
     ): List<AppUsageSession> {
         val completedSessions = mutableListOf<AppUsageSession>()
-        val eventsByPackage = rawEvents.groupBy { it.packageName }
+        val states = linkedMapOf<String, SessionState>()
 
-        for ((pkgName, pkgEvents) in eventsByPackage) {
-            var sessionStart: Long? = null
-            var lastBackgroundTime: Long? = null
+        fun leaveForeground(state: SessionState, timestamp: Long) {
+            if (state.start != null && state.lastBackground == null) state.lastBackground = timestamp
+        }
 
-            for (ev in pkgEvents) {
-                if (ev.isForeground) {
-                    if (sessionStart == null) {
-                        sessionStart = ev.timestamp
-                        lastBackgroundTime = null
-                    } else if (lastBackgroundTime != null) {
-                        if (ev.timestamp - lastBackgroundTime > 2000L) {
+        // sortedBy is stable, so a reset at the same millisecond as an app event comes after it
+        val resets = deviceResets.map { RawEvent("", isForeground = false, timestamp = it, isDeviceReset = true) }
+        for (ev in (rawEvents + resets).sortedBy { it.timestamp }) {
+            val activity = ev.className ?: ""
+            when {
+                ev.isDeviceReset -> states.values.forEach { leaveForeground(it, ev.timestamp) }
+
+                ev.isForeground -> {
+                    // Another app came to the front: every other app has left it, reported or not
+                    states.forEach { (pkg, state) -> if (pkg != ev.packageName) leaveForeground(state, ev.timestamp) }
+                    if (!isTracked(ev.packageName)) continue
+
+                    val state = states.getOrPut(ev.packageName) { SessionState() }
+                    state.currentActivity = activity
+                    val start = state.start
+                    val lastBackground = state.lastBackground
+                    if (start == null) {
+                        state.start = ev.timestamp
+                    } else if (lastBackground != null) {
+                        if (ev.timestamp - lastBackground > SESSION_MERGE_GAP_MS) {
                             // Previous session ended and a new session started after a gap
                             completedSessions.add(
-                                createSession(pkgName, appNameResolver(pkgName), sessionStart, lastBackgroundTime)
+                                createSession(ev.packageName, appNameResolver(ev.packageName), start, lastBackground)
                             )
-                            sessionStart = ev.timestamp
-                            lastBackgroundTime = null
-                        } else {
-                            // Brief pause/transition <= 2s: App resumed, clear background timestamp
-                            lastBackgroundTime = null
+                            state.start = ev.timestamp
                         }
-                    }
-                } else {
-                    // Background event
-                    if (sessionStart != null) {
-                        lastBackgroundTime = ev.timestamp
+                        // Back within the gap: the session simply continues
+                        state.lastBackground = null
                     }
                 }
-            }
 
-            // Finalize any session that ended with a background event
-            if (sessionStart != null && lastBackgroundTime != null && lastBackgroundTime >= sessionStart) {
-                completedSessions.add(
-                    createSession(pkgName, appNameResolver(pkgName), sessionStart, lastBackgroundTime)
-                )
+                else -> {
+                    val state = states[ev.packageName] ?: continue
+                    if (activity == state.currentActivity) leaveForeground(state, ev.timestamp)
+                }
+            }
+        }
+
+        // Finalize every session that has left the foreground
+        for ((pkgName, state) in states) {
+            val start = state.start ?: continue
+            val lastBackground = state.lastBackground ?: continue
+            if (lastBackground >= start) {
+                completedSessions.add(createSession(pkgName, appNameResolver(pkgName), start, lastBackground))
             }
         }
 

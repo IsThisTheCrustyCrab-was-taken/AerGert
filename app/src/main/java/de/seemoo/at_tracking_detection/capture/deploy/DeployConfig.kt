@@ -4,13 +4,15 @@ package de.seemoo.at_tracking_detection.capture.deploy
  * Capture settings fixed before a phone is handed out, so test phones record and upload without
  * anyone tapping through the app. Two layers, the later one wins per key:
  *
- * 1. **Build time**: `capture_deploy.properties` in the project root → BuildConfig (debug builds
- *    only, see app/build.gradle). Enough on its own: build, install, done.
+ * 1. **Build time**: `capture_deploy.properties` in the project root → BuildConfig (all keys in
+ *    debug builds; release builds only get the server for the app usage upload, see
+ *    app/build.gradle). Enough on its own: build, install, done.
  * 2. **Per device** (optional): `files/capture_deploy.properties` in the app's private storage,
  *    pushed by hand through `adb run-as` (see docs/capture-deploy.md), so only debuggable builds
  *    can get one. Used for a device label and per-phone overrides.
  *
- * Both files use the keys in [Keys]. An empty value counts as unset. Release builds ignore both.
+ * Both files use the keys in [Keys]. An empty value counts as unset. Release builds never read
+ * the per-device file.
  * Pure Kotlin so it can be unit tested; [DeployConfigStore] loads it on the phone.
  */
 data class DeployConfig(
@@ -18,6 +20,8 @@ data class DeployConfig(
     val uploadToken: String = "",
     /** Upload processed sessions automatically (on unmetered networks). Defaults to on when a server is set. */
     val uploadEnabled: Boolean = false,
+    /** Upload recorded app usage sessions to the same server. Defaults to on when a server is set. */
+    val appUsageUploadEnabled: Boolean = false,
     /** Switch capture mode on at the first start after each (re)configuration. */
     val captureAutoStart: Boolean = false,
     /**
@@ -50,12 +54,16 @@ data class DeployConfig(
         const val UPLOAD_URL = "CAPTURE_UPLOAD_URL"
         const val UPLOAD_TOKEN = "CAPTURE_UPLOAD_TOKEN"
         const val UPLOAD_ENABLED = "CAPTURE_UPLOAD_ENABLED"
+        const val APP_USAGE_UPLOAD_ENABLED = "APP_USAGE_UPLOAD_ENABLED"
         const val AUTOSTART = "CAPTURE_AUTOSTART"
         const val SKIP_ONBOARDING = "CAPTURE_SKIP_ONBOARDING"
         const val DEVICE_LABEL = "CAPTURE_DEVICE_LABEL"
         const val PROVISIONED_AT = "PROVISIONED_AT"
 
-        val all = setOf(UPLOAD_URL, UPLOAD_TOKEN, UPLOAD_ENABLED, AUTOSTART, SKIP_ONBOARDING, DEVICE_LABEL, PROVISIONED_AT)
+        val all = setOf(
+            UPLOAD_URL, UPLOAD_TOKEN, UPLOAD_ENABLED, APP_USAGE_UPLOAD_ENABLED, AUTOSTART, SKIP_ONBOARDING,
+            DEVICE_LABEL, PROVISIONED_AT,
+        )
     }
 
     companion object {
@@ -90,6 +98,7 @@ data class DeployConfig(
                 uploadUrl = url,
                 uploadToken = value(Keys.UPLOAD_TOKEN).orEmpty(),
                 uploadEnabled = flag(Keys.UPLOAD_ENABLED, default = url.isNotEmpty()),
+                appUsageUploadEnabled = flag(Keys.APP_USAGE_UPLOAD_ENABLED, default = url.isNotEmpty()),
                 captureAutoStart = flag(Keys.AUTOSTART, default = false),
                 skipOnboarding = flag(Keys.SKIP_ONBOARDING, default = false),
                 deviceLabel = value(Keys.DEVICE_LABEL).orEmpty(),
