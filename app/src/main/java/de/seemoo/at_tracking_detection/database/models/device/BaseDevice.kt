@@ -165,6 +165,7 @@ data class BaseDevice(
         DeviceType.BUTTPLUG -> de.seemoo.at_tracking_detection.database.models.device.types.ButtPlug(deviceId)
         DeviceType.SAMSUNG_SMART_FRIDGE -> de.seemoo.at_tracking_detection.database.models.device.types.SmartFridge(deviceId)
         DeviceType.SCHWERER_GUSTAV -> de.seemoo.at_tracking_detection.database.models.device.types.SchwererGustav(deviceId)
+        DeviceType.BAD_APPLE -> de.seemoo.at_tracking_detection.database.models.device.types.BadApple(deviceId)
         else -> {
             // For backwards compatibility
             if (payloadData?.and(0x10)?.toInt() != 0 && connectable == true) {

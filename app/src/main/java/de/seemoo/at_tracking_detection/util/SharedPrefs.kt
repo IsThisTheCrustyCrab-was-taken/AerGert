@@ -367,6 +367,19 @@ object SharedPrefs {
             return id
         }
 
+    /**
+     * Whether the demo server's newest phantom tracker list (after the last scan) had a
+     * [de.seemoo.at_tracking_detection.database.models.device.DeviceType.BAD_APPLE]. The map plays
+     * Bad Apple!! when it opens while this is true.
+     */
+    var badAppleInRange: Boolean
+        get() {
+            return sharedPreferences.getBoolean("bad_apple_in_range", false)
+        }
+        set(value) {
+            sharedPreferences.edit { putBoolean("bad_apple_in_range", value) }
+        }
+
     /** `cursor` of the last server message answer (see notifications/ServerMessages.kt); null before the first. */
     var serverMessagesCursor: String?
         get() {

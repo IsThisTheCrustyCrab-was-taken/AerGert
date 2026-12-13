@@ -79,12 +79,9 @@ class BadApplePlayer(
     private var pacer = FramePacer()
     private var stats = Stats()
 
-    /** Starts from the first frame when idle, otherwise stops and restores the map. */
-    fun toggle() {
-        if (state == State.IDLE) start() else stop("stopped by user")
-    }
-
-    private fun start() {
+    /** Starts from the first frame; does nothing while already loading or playing. */
+    fun start() {
+        if (state != State.IDLE) return
         state = State.LOADING
         loadJob = scope.launch {
             val loaded = frames ?: try {

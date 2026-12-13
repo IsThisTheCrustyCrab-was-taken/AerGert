@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bad_apple_label" translatable="false">🍎</string>
-    <string name="bad_apple_start" translatable="false">Play Bad Apple!! on the map</string>
-    <string name="bad_apple_stop" translatable="false">Stop Bad Apple!! and restore the map</string>
+    <!-- Home screen risk card title while a Bad Apple phantom tracker is in range. -->
+    <string name="bad_apple_check_map" translatable="false">Check the map now. Something important is going on.</string>
 </resources>

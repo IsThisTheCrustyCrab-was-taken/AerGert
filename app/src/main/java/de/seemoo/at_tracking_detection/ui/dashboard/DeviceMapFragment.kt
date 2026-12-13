@@ -4,7 +4,6 @@ import android.Manifest
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.content.Context
-import android.content.res.ColorStateList
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
@@ -20,9 +19,9 @@ import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
 import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.R
@@ -30,10 +29,12 @@ import de.seemoo.at_tracking_detection.database.models.Location
 import de.seemoo.at_tracking_detection.databinding.FragmentDeviceMapBinding
 import de.seemoo.at_tracking_detection.ui.badapple.BadApplePlayer
 import de.seemoo.at_tracking_detection.util.MapUtils
+import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.util.Utility
 import de.seemoo.at_tracking_detection.util.risk.RiskLevelEvaluator
 import kotlinx.coroutines.launch
 import org.osmdroid.views.MapView
+import timber.log.Timber
 
 @AndroidEntryPoint
 class DeviceMapFragment : Fragment() {
@@ -156,28 +157,28 @@ class DeviceMapFragment : Fragment() {
             } finally {
                 viewModel.isMapLoading.postValue(false)
             }
+            // Easter egg: a Bad Apple phantom tracker in the last scan plays Bad Apple!! once the
+            // markers are placed. Checked only when the map opens, not while it stays open.
+            if (SharedPrefs.badAppleInRange) startBadAppleWhenResumed()
         }
     }
 
+    /**
+     * The map only reaches RESUMED once its enter animation has finished, which is usually after
+     * the markers are placed; waits for that. Cancelled if the map is closed before.
+     */
+    private fun startBadAppleWhenResumed() {
+        val owner = viewLifecycleOwnerLiveData.value ?: return
+        owner.lifecycleScope.launch {
+            owner.lifecycle.withResumed { badApple?.start() }
+        }
+    }
+
+    /** No controls: it only plays on its own when the map opens (see the end of onViewCreated). */
     private fun setupBadApple(map: MapView) {
-        val player = BadApplePlayer(requireContext(), requireActivity().window, map, viewLifecycleOwner.lifecycleScope) { state ->
-            renderAppleButton(state)
+        badApple = BadApplePlayer(requireContext(), requireActivity().window, map, viewLifecycleOwner.lifecycleScope) { state ->
+            Timber.d("Bad Apple: %s", state)
         }
-        badApple = player
-        binding.appleFab.setOnClickListener { player.toggle() }
-        renderAppleButton(player.state)
-    }
-
-    private fun renderAppleButton(state: BadApplePlayer.State) {
-        val fab = binding.appleFab
-        val idle = state == BadApplePlayer.State.IDLE
-        fab.contentDescription = getString(if (idle) R.string.bad_apple_start else R.string.bad_apple_stop)
-        val background = if (idle) {
-            com.google.android.material.R.attr.colorPrimaryContainer
-        } else {
-            com.google.android.material.R.attr.colorTertiaryContainer
-        }
-        fab.backgroundTintList = ColorStateList.valueOf(MaterialColors.getColor(fab, background))
     }
 
     private fun handleWindowInsets() {

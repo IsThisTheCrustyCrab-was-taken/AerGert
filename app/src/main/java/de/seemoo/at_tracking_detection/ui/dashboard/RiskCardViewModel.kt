@@ -33,6 +33,9 @@ class RiskCardViewModel @Inject constructor(
     var riskColor: MutableLiveData<Int> = MutableLiveData(R.color.risk_low)
     var showLastDetection: MutableLiveData<Boolean> = MutableLiveData(true)
 
+    /** Easter egg: a Bad Apple phantom tracker was in the last scan; the card then points to the map. */
+    val badAppleInRange: MutableLiveData<Boolean> = MutableLiveData(SharedPrefs.badAppleInRange)
+
     var clickable: Boolean = true
     var trackersFoundModel: MutableLiveData<RiskRowViewModel> = MutableLiveData()
     var lastUpdateModel: MutableLiveData<RiskRowViewModel> = MutableLiveData()
@@ -47,6 +50,7 @@ class RiskCardViewModel @Inject constructor(
                     lastScan = SharedPrefs.lastScanDate
                     updateLastUpdateModel()
                 }
+                "bad_apple_in_range" -> updateRiskLevel()
             }
 
             when (key) {
@@ -148,6 +152,14 @@ class RiskCardViewModel @Inject constructor(
 
                     showLastDetection.postValue(true)
                 }
+            }
+
+            // Posted last, so it replaces the risk title above.
+            val badApple = SharedPrefs.badAppleInRange
+            badAppleInRange.postValue(badApple)
+            if (badApple) {
+                riskLevel.postValue(context.getString(R.string.bad_apple_check_map))
+                riskColor.postValue(R.color.risk_high)
             }
         }
     }

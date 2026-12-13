@@ -475,6 +475,21 @@ class PhantomTrackerTest {
         assertEquals(3, fetches)
     }
 
+    @Test fun newestServerListDecidesWhetherBadAppleIsInRange() = runBlocking {
+        val writes = mutableListOf<Boolean>()
+        every { SharedPrefs.badAppleInRange = any() } answers { writes += firstArg<Boolean>() }
+        serverTrackers = listOf(PhantomTrackerSpec(DeviceType.AIRTAG), PhantomTrackerSpec(DeviceType.BAD_APPLE))
+        observe()
+        // No answer leaves it as it was; an answer without one (also `[]`) takes it out of range.
+        serverTrackers = null
+        now = now.plusMinutes(10); observe()
+        serverTrackers = emptyList()
+        now = now.plusMinutes(10); observe()
+        assertEquals(listOf(true, false), writes)
+        assertEquals(DeviceType.BAD_APPLE, deviceRows[PhantomTracker.addressFor(DeviceType.BAD_APPLE, "")]?.deviceType)
+        assertTrue(PhantomTracker.parseTrackers("""[{"type": "bad_apple"}]""").single().type == DeviceType.BAD_APPLE)
+    }
+
     @Test fun parsesServerResponse() {
         val parsed = PhantomTracker.parseTrackers("""
             [{"type": "airtag", "rssi": -42},

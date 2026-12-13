@@ -32,6 +32,14 @@
             app:popUpToSaveState="true"
             />
         <action
+            android:id="@+id/action_navigation_dashboard_to_deviceMapFragment"
+            app:destination="@id/deviceMapFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/nav_default_exit_anim"
+            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+            app:popExitAnim="@anim/nav_default_pop_exit_anim"
+            />
+        <action
             android:id="@+id/action_navigation_dashboard_to_ArticleFragment"
             app:destination="@id/naviation_article"
             app:enterAnim="@anim/slide_in_right"

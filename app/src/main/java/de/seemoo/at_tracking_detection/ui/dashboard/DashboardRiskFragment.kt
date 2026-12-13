@@ -73,8 +73,12 @@ class DashboardRiskFragment : Fragment() {
 
         val riskCard: MaterialCardView = view.findViewById(R.id.risk_card)
         riskCard.setOnClickListener {
-            val directions: NavDirections =
+            val directions: NavDirections = if (viewModel.badAppleInRange.value == true) {
+                // The card asks the user to check the map, so it goes there directly.
+                DashboardRiskFragmentDirections.actionNavigationDashboardToDeviceMapFragment()
+            } else {
                 DashboardRiskFragmentDirections.actionNavigationDashboardToRiskDetailFragment()
+            }
             findNavController().navigate(directions)
         }
 

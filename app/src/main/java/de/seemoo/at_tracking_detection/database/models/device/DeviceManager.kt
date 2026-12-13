@@ -123,6 +123,7 @@ object DeviceManager {
             DeviceType.BUTTPLUG -> de.seemoo.at_tracking_detection.database.models.device.types.ButtPlug.websiteManufacturer
             DeviceType.SAMSUNG_SMART_FRIDGE -> de.seemoo.at_tracking_detection.database.models.device.types.SmartFridge.websiteManufacturer
             DeviceType.SCHWERER_GUSTAV -> de.seemoo.at_tracking_detection.database.models.device.types.SchwererGustav.websiteManufacturer
+            DeviceType.BAD_APPLE -> de.seemoo.at_tracking_detection.database.models.device.types.BadApple.websiteManufacturer
         }
     }
 

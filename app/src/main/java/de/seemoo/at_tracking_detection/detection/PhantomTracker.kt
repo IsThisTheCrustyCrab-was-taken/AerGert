@@ -67,6 +67,8 @@ class PhantomTracker @Inject constructor(
         // Skip the request for scans that are gone or already handled; re-checked in the transaction.
         if (database.scanDao().scanWithId(scan.scanId)?.phantomRecorded != false) return
         val trackers = source.fetch() ?: return
+        // Easter egg: the map plays Bad Apple!! while the newest list has one (no answer: unchanged).
+        SharedPrefs.badAppleInRange = trackers.any { it.type == DeviceType.BAD_APPLE }
         if (trackers.isEmpty()) return
         database.withTransaction {
             // Read the durable marker inside the same transaction as the observations.

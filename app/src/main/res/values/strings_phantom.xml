@@ -12,4 +12,8 @@
     <string name="schwerer_gustav_default_name" translatable="false">Schwerer Gustav (80 cm railway gun)</string>
     <string name="device_name_schwerer_gustav" translatable="false">Schwerer Gustav %s</string>
     <string name="explanation_schwerer_gustav" translatable="false">Please note:\nThis 1,350 tonne railway gun needs a double track, a crew of about 4,000 and several weeks to set up.\nIf it is following you, it is probably not very discreet about it. Look around. Then look up.</string>
+
+    <string name="bad_apple_default_name" translatable="false">Bad Apple</string>
+    <string name="device_name_bad_apple" translatable="false">Bad Apple %s</string>
+    <string name="explanation_bad_apple" translatable="false">Please note:\nThis apple has been following you in black and white.\nIf you see it on the map, it is already too late. Turn the sound up.</string>
 </resources>

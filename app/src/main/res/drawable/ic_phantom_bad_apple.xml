@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bad Apple phantom tracker: an apple with stem and leaf. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:tint="?attr/colorControlNormal"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Body -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12,7.5C10.5,6.3 8.6,6.2 7.2,7C5.2,8.1 4.4,10.6 4.9,13.3C5.5,16.6 7.6,20 9.6,20C10.6,20 11,19.5 12,19.5C13,19.5 13.4,20 14.4,20C16.4,20 18.5,16.6 19.1,13.3C19.6,10.6 18.8,8.1 16.8,7C15.4,6.2 13.5,6.3 12,7.5Z" />
+    <!-- Leaf -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12.6,6.3C12.7,4.5 14,3.1 15.9,2.9C15.8,4.7 14.5,6.1 12.6,6.3Z" />
+    <!-- Stem -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M11.3,7.1C11.2,5.8 10.8,4.7 10.1,3.9L10.8,3.3C11.6,4.2 12.1,5.5 12.2,7Z" />
+</vector>

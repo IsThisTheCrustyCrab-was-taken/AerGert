@@ -156,6 +156,7 @@ object Utility {
             DeviceType.BUTTPLUG -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_buttplug)
             DeviceType.SAMSUNG_SMART_FRIDGE -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_smart_fridge)
             DeviceType.SCHWERER_GUSTAV -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_schwerer_gustav)
+            DeviceType.BAD_APPLE -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_bad_apple)
             else -> ATTrackingDetectionApplication.getAppContext().resources.getString(R.string.explanation_unknown)
         }
     }
