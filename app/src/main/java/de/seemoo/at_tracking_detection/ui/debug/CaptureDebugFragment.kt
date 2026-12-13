@@ -28,6 +28,7 @@ import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadConfig
 import de.seemoo.at_tracking_detection.capture.upload.UploadOutcome
 import de.seemoo.at_tracking_detection.worker.BackgroundWorkScheduler
 import de.seemoo.at_tracking_detection.worker.WorkerConstants
+import de.seemoo.at_tracking_detection.util.DeviceIdentity
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -137,12 +138,14 @@ class CaptureDebugFragment : Fragment() {
             appendLine("Autostart: ${config.describe(Keys.AUTOSTART, config.captureAutoStart)}")
             appendLine(
                 "Device label: " + if (config.deviceLabel.isEmpty()) {
-                    "${CaptureUploadConfig.deviceLabel} (default: device ID)"
+                    "- (not set)"
                 } else {
                     config.describe(Keys.DEVICE_LABEL, config.deviceLabel)
                 }
             )
-            appendLine("Device ID: ${SharedPrefs.captureUploadDeviceId}")
+            val context = requireContext()
+            appendLine("Device ID: ${DeviceIdentity.deviceId(context)} · ${DeviceIdentity.deviceName(context)}")
+            appendLine("Installation ID: ${DeviceIdentity.installationId}")
             config.warnings.forEach { appendLine("Warning: $it") }
             appendLine("Pending sessions: $pending · worker: $uploadWorkState")
             append("Last run: ${SharedPrefs.captureUploadStatus.ifEmpty { "-" }}")

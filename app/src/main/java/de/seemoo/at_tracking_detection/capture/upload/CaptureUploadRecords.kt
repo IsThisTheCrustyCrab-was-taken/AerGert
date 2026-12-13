@@ -33,7 +33,9 @@ object CaptureUploadRecords {
 
     fun header(
         deviceId: String,
+        installationId: String,
         deviceLabel: String,
+        deviceName: String,
         createdAt: Long,
         applicationId: String,
         versionName: String,
@@ -48,8 +50,11 @@ object CaptureUploadRecords {
     ) = record("header") {
         addProperty("formatVersion", CaptureUploadConfig.FORMAT_VERSION)
         addProperty("deviceId", deviceId)
+        // The installation's random UUID, which was the deviceId before; lets the server match old uploads
+        addProperty("installationId", installationId)
         // Optional name from the deploy config (CAPTURE_DEVICE_LABEL); null when not set
         addProperty("deviceLabel", deviceLabel.ifEmpty { null })
+        addProperty("deviceName", deviceName)
         addProperty("createdAt", createdAt)
         add("app", JsonObject().apply {
             addProperty("applicationId", applicationId)
@@ -69,8 +74,18 @@ object CaptureUploadRecords {
         add("processingParams", processingParams)
     }
 
+    /**
+     * The server's key of [session]'s upload (`sessionId` in the URL and the session record): its start
+     * time. The local database ID would restart at 1 after a reinstall and overwrite earlier
+     * uploads, as [de.seemoo.at_tracking_detection.util.DeviceIdentity.deviceId] survives reinstalls.
+     * Only one session records at a time, so start times never repeat on a phone.
+     */
+    fun uploadSessionId(session: CaptureSession): Long = session.startedAt
+
     fun session(s: CaptureSession) = record("session") {
-        addProperty("sessionId", s.id)
+        addProperty("sessionId", uploadSessionId(s))
+        // The ID on this phone (debug screen, logs); restarts after a reinstall
+        addProperty("localSessionId", s.id)
         addProperty("startedAt", s.startedAt)
         addProperty("endedAt", s.endedAt)
         addProperty("endReason", s.endReason)

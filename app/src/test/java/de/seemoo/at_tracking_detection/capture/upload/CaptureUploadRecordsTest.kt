@@ -34,7 +34,8 @@ class CaptureUploadRecordsTest {
             CaptureUploadRecords.writeBody(
                 output = out,
                 header = CaptureUploadRecords.header(
-                    "device", "pixel7-a", 10_000, "app.id", "1.0", 1, "debug", "Google", "Pixel", 34,
+                    "3f1c9a7b2e4d6081", "0b1d2f3e-4a5b-6c7d-8e9f-a0b1c2d3e4f5", "pixel7-a", "Alex's Pixel",
+                    10_000, "app.id", "1.0", 1, "debug", "Google", "Pixel", 34,
                     1, listOf("apple", "samsung"), JsonObject(),
                 ),
                 session = session,
@@ -58,10 +59,20 @@ class CaptureUploadRecordsTest {
     }
 
     @Test
-    fun `header carries the device label next to the device id`() {
+    fun `header carries the device id, installation id, label and name`() {
         val header = writeAndRead().first()
-        assertEquals("device", header["deviceId"].asString)
+        assertEquals("3f1c9a7b2e4d6081", header["deviceId"].asString)
+        assertEquals("0b1d2f3e-4a5b-6c7d-8e9f-a0b1c2d3e4f5", header["installationId"].asString)
         assertEquals("pixel7-a", header["deviceLabel"].asString)
+        assertEquals("Alex's Pixel", header["deviceName"].asString)
+    }
+
+    @Test
+    fun `session is keyed by its start time, the local id travels along`() {
+        val sessionRecord = writeAndRead()[1]
+        assertEquals(1_000L, CaptureUploadRecords.uploadSessionId(session))
+        assertEquals(1_000L, sessionRecord["sessionId"].asLong)
+        assertEquals(12L, sessionRecord["localSessionId"].asLong)
     }
 
     @Test

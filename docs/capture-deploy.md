@@ -78,7 +78,7 @@ dialog like `explainBackgroundLocation()` in `ui/CapturePermissionRequester.kt`.
 
 Per key: **per-phone file > build-time file > default**. An empty value counts as unset.
 Debug → Capture mode → *Debug upload* shows each value and where it came from, any config
-warnings, the device ID, pending sessions and the last upload result.
+warnings, the device ID and name, the installation ID, pending sessions and the last upload result.
 
 | Key | Default | Notes |
 |---|---|---|
@@ -89,14 +89,16 @@ warnings, the device ID, pending sessions and the last upload result.
 | `CAPTURE_UPLOAD_CA_CERT` | – | build time only, path to a PEM file |
 | `CAPTURE_AUTOSTART` | off | switches capture mode on |
 | `CAPTURE_SKIP_ONBOARDING` | off | marks onboarding done |
-| `CAPTURE_DEVICE_LABEL` | device ID | per phone, sent as `deviceLabel` in the upload header |
+| `CAPTURE_DEVICE_LABEL` | – | per phone, sent as `deviceLabel` in the upload headers |
 | `PROVISIONED_AT` | – | per phone; any new value re-applies autostart and skip-onboarding |
 
 Autostart and skip-onboarding are applied **once per configuration**: if someone stops capture
 on the phone, it stays stopped until the per-phone file gets a new `PROVISIONED_AT` or the
 build-time values change.
 
-The upload's `deviceId` stays a random UUID per installation, because the server keys
-recordings by `deviceId` + `sessionId` and session IDs restart after a reinstall. Group by
-`deviceLabel` from the header record. Without a configured label, `deviceLabel` is the device ID,
-so phones never share a label, but a reinstalled phone shows up as a new one.
+Every request identifies the phone by the same `deviceId`: its Android ID, which survives
+reinstalls (only a factory reset or a different signing key changes it). Capture sessions are
+keyed by their start time, so a reinstalled phone does not overwrite its earlier uploads. The
+header records also carry `deviceName` (the phone's name from its settings), and the capture
+header the `installationId`, the random per-installation UUID that was the `deviceId` before.
+See *Device identity* in `docs/api/capture-upload-api.yaml`.

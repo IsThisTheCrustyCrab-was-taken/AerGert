@@ -13,13 +13,14 @@ import de.seemoo.at_tracking_detection.database.models.device.BaseDevice
 import de.seemoo.at_tracking_detection.database.models.device.DeviceType
 import de.seemoo.at_tracking_detection.database.repository.BeaconRepository
 import de.seemoo.at_tracking_detection.database.repository.DeviceRepository
+import de.seemoo.at_tracking_detection.util.DeviceIdentity
 import de.seemoo.at_tracking_detection.util.SharedPrefs
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.security.MessageDigest
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /** One tracker the demo server wants this phone to "see" (an entry of `GET v1/devices/{deviceId}/trackers`). */
 data class PhantomTrackerSpec(
@@ -34,12 +35,12 @@ data class PhantomTrackerSpec(
     val uniqueId: String get() = UUID.nameUUIDFromBytes("phantom:${type.name}:$id".toByteArray()).toString()
 }
 
-/** Asks the demo server which phantom trackers to record. Same server, token and device ID as the capture upload. */
+/** Asks the demo server which phantom trackers to record. Same server, token and device ID as the capture upload ([DeviceIdentity]). */
 open class PhantomTrackerSource @Inject constructor() {
     /** The current list, or null if no server is configured or it did not answer. */
     open suspend fun fetch(): List<PhantomTrackerSpec>? = withContext(Dispatchers.IO) {
         if (!CaptureUploadConfig.isConfigured) return@withContext null
-        val body = CaptureUploadClient.fromConfig().trackers(SharedPrefs.captureUploadDeviceId)
+        val body = CaptureUploadClient.fromConfig().trackers(DeviceIdentity.deviceId())
             ?: return@withContext null
         try {
             PhantomTracker.parseTrackers(body)

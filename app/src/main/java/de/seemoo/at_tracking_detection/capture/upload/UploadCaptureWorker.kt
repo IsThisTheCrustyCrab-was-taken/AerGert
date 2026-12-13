@@ -12,6 +12,8 @@ import de.seemoo.at_tracking_detection.capture.CaptureFilters
 import de.seemoo.at_tracking_detection.capture.data.CaptureRepository
 import de.seemoo.at_tracking_detection.capture.data.CaptureSession
 import de.seemoo.at_tracking_detection.capture.processing.ProcessingParams
+import de.seemoo.at_tracking_detection.capture.deploy.DeployConfigStore
+import de.seemoo.at_tracking_detection.util.DeviceIdentity
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,7 +41,7 @@ class UploadCaptureWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         if (!CaptureUploadConfig.isActive) return Result.success()
         val client = CaptureUploadClient.fromConfig()
-        val deviceId = SharedPrefs.captureUploadDeviceId
+        val deviceId = DeviceIdentity.deviceId(applicationContext)
 
         val attempted = mutableSetOf<Long>()
         var uploaded = 0
@@ -89,7 +91,7 @@ class UploadCaptureWorker @AssistedInject constructor(
                 )
                 val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
                 Timber.d("Capture upload: session ${session.id}: $counts, ${file.length()} bytes")
-                client.putSession(deviceId, session.id, file, sha256)
+                client.putSession(deviceId, CaptureUploadRecords.uploadSessionId(session), file, sha256)
             } finally {
                 file.delete()
             }
@@ -97,7 +99,10 @@ class UploadCaptureWorker @AssistedInject constructor(
 
     private fun header(deviceId: String) = CaptureUploadRecords.header(
         deviceId = deviceId,
-        deviceLabel = CaptureUploadConfig.deviceLabel,
+        installationId = DeviceIdentity.installationId,
+        // Only a label set in the deploy config (CAPTURE_DEVICE_LABEL), else null
+        deviceLabel = DeployConfigStore.current.deviceLabel,
+        deviceName = DeviceIdentity.deviceName(applicationContext),
         createdAt = System.currentTimeMillis(),
         applicationId = BuildConfig.APPLICATION_ID,
         versionName = BuildConfig.VERSION_NAME,

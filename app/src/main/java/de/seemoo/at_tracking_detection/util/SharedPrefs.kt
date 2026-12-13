@@ -358,8 +358,11 @@ object SharedPrefs {
             sharedPreferences.edit { putString("deploy_config_applied", value) }
         }
 
-    /** Random ID of this installation for the debug upload, created on first use. */
-    val captureUploadDeviceId: String
+    /**
+     * Random ID of this installation, created on first use (see DeviceIdentity.installationId).
+     * The key keeps its old name, so phones that uploaded before keep their ID.
+     */
+    val installationId: String
         get() {
             sharedPreferences.getString("capture_upload_device_id", null)?.let { return it }
             val id = java.util.UUID.randomUUID().toString()

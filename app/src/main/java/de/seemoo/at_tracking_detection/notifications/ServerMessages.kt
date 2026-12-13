@@ -13,6 +13,7 @@ import com.google.gson.JsonParser
 import de.seemoo.at_tracking_detection.R
 import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadClient
 import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadConfig
+import de.seemoo.at_tracking_detection.util.DeviceIdentity
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +72,7 @@ object ServerMessages {
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 val client = CaptureUploadClient.fromConfig()
-                val deviceId = SharedPrefs.captureUploadDeviceId
+                val deviceId = DeviceIdentity.deviceId(context)
                 deliver(
                     cursor = SharedPrefs.serverMessagesCursor,
                     fetch = { after -> client.messages(deviceId, after) },

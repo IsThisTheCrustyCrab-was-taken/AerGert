@@ -4,11 +4,17 @@ import android.content.Context
 import android.os.Build
 import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.BuildConfig
-import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadClient
 import de.seemoo.at_tracking_detection.capture.deploy.DeployConfigStore
+import de.seemoo.at_tracking_detection.capture.upload.CaptureUploadClient
 import de.seemoo.at_tracking_detection.capture.upload.UploadOutcome
 import de.seemoo.at_tracking_detection.util.AppUsageTracker
 import de.seemoo.at_tracking_detection.util.AppUsageTracker.AppUsageSession
+import de.seemoo.at_tracking_detection.util.DeviceIdentity
+import java.io.File
+import java.io.FileOutputStream
+import java.security.DigestOutputStream
+import java.security.MessageDigest
+import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,11 +24,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.File
-import java.io.FileOutputStream
-import java.security.DigestOutputStream
-import java.security.MessageDigest
-import java.time.ZoneId
 
 /**
  * Uploads app usage to the home server (`docs/api/capture-upload-api.yaml`, `putAppUsageDay`), one

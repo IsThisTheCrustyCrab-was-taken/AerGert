@@ -2,7 +2,6 @@ package de.seemoo.at_tracking_detection.capture.upload
 
 import de.seemoo.at_tracking_detection.BuildConfig
 import de.seemoo.at_tracking_detection.capture.deploy.DeployConfigStore
-import de.seemoo.at_tracking_detection.util.SharedPrefs
 
 /**
  * Debug upload of raw capture recordings to our own server (API: `docs/api/capture-upload-api.yaml`).
@@ -18,13 +17,6 @@ object CaptureUploadConfig {
 
     val baseUrl: String get() = DeployConfigStore.current.uploadUrl
     val token: String get() = DeployConfigStore.current.uploadToken
-
-    /**
-     * `CAPTURE_DEVICE_LABEL` from the deploy config, else this installation's random device ID, so
-     * recordings of different phones never share a label even without one configured.
-     */
-    val deviceLabel: String
-        get() = DeployConfigStore.current.deviceLabel.ifEmpty { SharedPrefs.captureUploadDeviceId }
 
     /** PEM of an extra CA the upload client trusts besides the system ones (build time only). */
     val caCertPem: String get() = BuildConfig.CAPTURE_UPLOAD_CA_CERT
