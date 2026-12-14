@@ -18,6 +18,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.seemoo.at_tracking_detection.capture.data.CaptureLocation
 import de.seemoo.at_tracking_detection.capture.data.CaptureRepository
 import de.seemoo.at_tracking_detection.capture.upload.LiveScanUploader
+import de.seemoo.at_tracking_detection.detection.ParanoidMode
 import de.seemoo.at_tracking_detection.notifications.ServerMessages
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.worker.BackgroundWorkScheduler
@@ -98,7 +99,8 @@ class CaptureService : Service() {
             onSessionClosed = { sessionId -> backgroundWorkScheduler.scheduleCaptureProcessing(sessionId) },
         )
         val tracker = CaptureLocationTracker(this, onFix = ::onLocation)
-        if (!enterForeground(withLocation = tracker.hasPermission())) {
+        val paranoid = ParanoidMode.isActive
+        if (!enterForeground(withLocation = tracker.hasPermission(paranoid))) {
             stopSelf()
             return
         }
@@ -112,7 +114,7 @@ class CaptureService : Service() {
                 scanner = CaptureScanner(
                     this@CaptureService, census, ::onScanResult, sessionManager::recordScanFailure
                 ).also { it.start() }
-                locationTracker = tracker.also { it.start() }
+                locationTracker = tracker.also { it.start(paranoid) }
             }
             while (isActive) {
                 delay(policy.flushIntervalMs)
@@ -129,13 +131,39 @@ class CaptureService : Service() {
     }
 
     private suspend fun flushOnce() {
+        val paranoid = ParanoidMode.isActive
+        followParanoidMode(paranoid)
         val (samples, locations) = buffer.drain()
         // Debug builds with upload on: send this batch to the server right away (see LiveScanUploader).
-        liveUploader?.offer(System.currentTimeMillis(), locations, samples)
+        liveUploader?.offer(System.currentTimeMillis(), liveLocations(locations, paranoid), samples)
         if (sessionManager.flush(samples, locations) != null) {
             sessionManager.context?.let { buffer.forgetSessionsOtherThan(it.sessionId) }
         }
         CaptureNotifications.update(this, sessionManager.currentSession, isCensus)
+    }
+
+    /** Restarts location tracking when paranoid mode was switched on or off since it started. */
+    private suspend fun followParanoidMode(paranoid: Boolean) {
+        val tracker = locationTracker ?: return
+        if (!isCapturing || tracker.isParanoid == paranoid) return
+        Timber.i("Capture: paranoid mode ${if (paranoid) "on" else "off"}, restarting location tracking")
+        withContext(Dispatchers.Main) {
+            // stopCapture() runs on the main thread too: never resubscribe after it stopped the tracker
+            if (!isCapturing) return@withContext
+            tracker.stop()
+            tracker.start(paranoid)
+        }
+    }
+
+    /**
+     * Locations for a live upload. In paranoid mode every batch carries a position if there is any:
+     * without a new fix in this batch, the newest one seen so far (its own timestamp shows how old it is).
+     * Only for the upload, so the session's stored track has no duplicates.
+     */
+    private fun liveLocations(locations: List<CaptureLocation>, paranoid: Boolean): List<CaptureLocation> {
+        if (!paranoid || locations.isNotEmpty()) return locations
+        val last = locationTracker?.lastLocation ?: return locations
+        return listOf(last.toCaptureLocation(sessionManager.context?.sessionId ?: 0))
     }
 
     private fun stopCapture() {
@@ -188,17 +216,17 @@ class CaptureService : Service() {
     private fun onLocation(location: Location, addedMeters: Double) {
         val context = sessionManager.context ?: return
         sessionManager.addDistance(addedMeters)
-        buffer.offer(
-            CaptureLocation(
-                sessionId = context.sessionId,
-                timestampMillis = location.time,
-                latitude = location.latitude,
-                longitude = location.longitude,
-                accuracyMeters = location.accuracy,
-                speedMetersPerSecond = if (location.hasSpeed()) location.speed else null,
-            )
-        )
+        buffer.offer(location.toCaptureLocation(context.sessionId))
     }
+
+    private fun Location.toCaptureLocation(sessionId: Long) = CaptureLocation(
+        sessionId = sessionId,
+        timestampMillis = time,
+        latitude = latitude,
+        longitude = longitude,
+        accuracyMeters = accuracy,
+        speedMetersPerSecond = if (hasSpeed()) speed else null,
+    )
 
     // ── Helpers ──
 

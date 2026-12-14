@@ -21,6 +21,14 @@ import timber.log.Timber
  * dropped. The existing `LocationProvider` only does one-shot requests, so capture mode has its own
  * continuous subscription.
  *
+ * In paranoid mode ([start] with `paranoid = true`) the goal is a position for every live upload
+ * rather than a clean track:
+ * - fixes arrive every [UPDATE_INTERVAL_MS] even when the phone does not move (no minimum distance),
+ * - fixes of any accuracy are passed on ([DistanceAccumulator] still ignores inaccurate ones for the distance),
+ * - both providers are subscribed even while disabled, so fixes start once location is switched on,
+ * - approximate location permission is enough,
+ * - [lastLocation] starts from the providers' last known position.
+ *
  * @param onFix called for every accepted fix together with the distance it added.
  */
 class CaptureLocationTracker(
@@ -31,33 +39,72 @@ class CaptureLocationTracker(
     private val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private val accumulator = DistanceAccumulator(maxAccuracyMeters)
 
+    /** Whether the running subscription uses the paranoid settings, see the class comment. */
+    @Volatile
+    var isParanoid = false
+        private set
+
+    /** Newest position seen, of any accuracy (including the last known one in paranoid mode); null if none yet. */
+    @Volatile
+    var lastLocation: Location? = null
+        private set
+
     private val listener = LocationListener { location ->
-        if (location.accuracy > maxAccuracyMeters) return@LocationListener
+        remember(location)
+        if (location.accuracy > maxAccuracyMeters && !isParanoid) return@LocationListener
         val added = accumulator.add(location.toTrackPoint())
         onFix(location, added)
     }
 
-    fun hasPermission(): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    /** Fine location, or in paranoid mode also approximate location. */
+    fun hasPermission(paranoid: Boolean = false): Boolean =
+        isGranted(Manifest.permission.ACCESS_FINE_LOCATION) ||
+            (paranoid && isGranted(Manifest.permission.ACCESS_COARSE_LOCATION))
 
     @SuppressLint("MissingPermission")
-    fun start() {
-        if (!hasPermission()) {
+    fun start(paranoid: Boolean = false) {
+        isParanoid = paranoid
+        if (!hasPermission(paranoid)) {
             Timber.w("Capture: no location permission, recording without distance")
             return
         }
-        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .filter { locationManager.isProviderEnabled(it) }
-            .forEach { provider ->
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { paranoid || locationManager.isProviderEnabled(it) }
+        if (paranoid) {
+            providers.mapNotNull { lastKnown(it) }.forEach(::remember)
+            Timber.i("Capture: paranoid location tracking, last known position ${lastLocation?.let { "from ${it.provider}" } ?: "none"}")
+        }
+        val minDistance = if (paranoid) 0f else MIN_DISTANCE_METERS
+        providers.forEach { provider ->
+            try {
                 locationManager.requestLocationUpdates(
-                    provider, UPDATE_INTERVAL_MS, MIN_DISTANCE_METERS, listener, Looper.getMainLooper()
+                    provider, UPDATE_INTERVAL_MS, minDistance, listener, Looper.getMainLooper()
                 )
+            } catch (e: Exception) {
+                // Paranoid mode: a provider that does not exist, or GPS with only approximate location before Android 12
+                Timber.w("Capture: no location updates from $provider: ${e.message}")
             }
+        }
     }
 
     fun stop() {
         locationManager.removeUpdates(listener)
     }
+
+    @SuppressLint("MissingPermission")
+    private fun lastKnown(provider: String): Location? = try {
+        locationManager.getLastKnownLocation(provider)
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun remember(location: Location) {
+        val previous = lastLocation
+        if (previous == null || location.time >= previous.time) lastLocation = location
+    }
+
+    private fun isGranted(permission: String) =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
     private fun Location.toTrackPoint() = TrackPoint(time, latitude, longitude, accuracy.toDouble())
 
