@@ -40,8 +40,8 @@ import java.util.concurrent.ConcurrentHashMap
 @AndroidEntryPoint
 class ScanFragment : Fragment() {
     private val scanViewModel: ScanViewModel by viewModels()
-    private val bluetoothDeviceAdapterHighRisk = BluetoothDeviceAdapter()
-    private val bluetoothDeviceAdapterLowRisk = BluetoothDeviceAdapter()
+    private val phantomAdapterHighRisk = PhantomScanAdapter()
+    private val phantomAdapterLowRisk = PhantomScanAdapter()
     private val separatorAdapter = ScanSeparatorAdapter()
     private var manualScan: BLEScanner.ManualScan? = null
     private var hasActiveScan = false
@@ -65,20 +65,20 @@ class ScanFragment : Fragment() {
             vm = scanViewModel
         }
 
-        // Use a single ConcatAdapter: high-risk devices → separator → low-risk devices.
+        // Only the server's phantom trackers are listed: high-risk → separator → low-risk.
         val concatAdapter = ConcatAdapter(
-            bluetoothDeviceAdapterHighRisk,
+            phantomAdapterHighRisk,
             separatorAdapter,
-            bluetoothDeviceAdapterLowRisk
+            phantomAdapterLowRisk
         )
         binding.scanResultRecycler.adapter = concatAdapter
 
         scanViewModel.apply {
-            bluetoothDeviceListHighRisk.observe(viewLifecycleOwner) { newList ->
-                bluetoothDeviceAdapterHighRisk.submitList(newList)
+            phantomListHighRisk.observe(viewLifecycleOwner) { newList ->
+                phantomAdapterHighRisk.submitList(newList)
             }
-            bluetoothDeviceListLowRisk.observe(viewLifecycleOwner) { newList ->
-                bluetoothDeviceAdapterLowRisk.submitList(newList)
+            phantomListLowRisk.observe(viewLifecycleOwner) { newList ->
+                phantomAdapterLowRisk.submitList(newList)
             }
             // Show the separator only when there are low-risk devices to separate from.
             lowRiskIsEmpty.observe(viewLifecycleOwner) { isEmpty ->
@@ -226,6 +226,7 @@ class ScanFragment : Fragment() {
         if (!hasActiveScan) {
             createNewScanRecord()
             hasActiveScan = true
+            scanViewModel.loadPhantomTrackers()
 
             // For connection to device Reset detection state so every new scan session starts fresh
             detectionAttempted.clear()
@@ -247,9 +248,8 @@ class ScanFragment : Fragment() {
 
         val activeScan = manualScan
         Handler(Looper.getMainLooper()).postDelayed({
-            val empty = scanViewModel.bluetoothDeviceListHighRisk.value.isNullOrEmpty() &&
-                    scanViewModel.bluetoothDeviceListLowRisk.value.isNullOrEmpty()
-            if (manualScan === activeScan && empty) {
+            // Counts hidden local detections too, so the scan runs as long as before
+            if (manualScan === activeScan && scanViewModel.foundDeviceCount == 0) {
                 stopBluetoothScan()
             }
         }, SCAN_DURATION)
@@ -262,9 +262,7 @@ class ScanFragment : Fragment() {
     private fun stopBluetoothScan() {
         BLEScanner.unregisterCallback(scanCallback)
 
-        val deviceCount = (scanViewModel.bluetoothDeviceListHighRisk.value?.size ?: 0) +
-                (scanViewModel.bluetoothDeviceListLowRisk.value?.size ?: 0)
-        manualScan?.complete(deviceCount)
+        manualScan?.complete(scanViewModel.foundDeviceCount)
         manualScan = null
 
         scanViewModel.scanFinished.value = true
@@ -300,34 +298,16 @@ class ScanFragment : Fragment() {
                     val deviceRepository = ATTrackingDetectionApplication.getCurrentApp()?.deviceRepository
                     if (deviceRepository != null) {
                         wrapper.detectionStatus = ScanResultWrapper.DetectionStatus.CONNECTING
-                        refreshAdapterItem(wrapper.uniqueIdentifier)
                         DeviceSubTypeDetector.processDetection(wrapper, deviceRepository)
                         wrapper.detectionStatus = ScanResultWrapper.DetectionStatus.IDLE
-                        refreshAdapterItem(wrapper.uniqueIdentifier)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     // In case of error: simply set to Idle (aka no shimmering animation)
                     wrapper.detectionStatus = ScanResultWrapper.DetectionStatus.IDLE
-                    refreshAdapterItem(wrapper.uniqueIdentifier)
                 }
             }
-        }
-    }
-
-    // Post update on main thread if device has new values due to GATT connection
-    private fun refreshAdapterItem(uid: String) {
-        Handler(Looper.getMainLooper()).post {
-            try {
-                val highPos = bluetoothDeviceAdapterHighRisk.currentList
-                    .indexOfFirst { it.uniqueIdentifier == uid }
-                if (highPos >= 0) bluetoothDeviceAdapterHighRisk.notifyItemChanged(highPos)
-
-                val lowPos = bluetoothDeviceAdapterLowRisk.currentList
-                    .indexOfFirst { it.uniqueIdentifier == uid }
-                if (lowPos >= 0) bluetoothDeviceAdapterLowRisk.notifyItemChanged(lowPos)
-            } catch (_: Exception) { /* ignore */ }
         }
     }
 

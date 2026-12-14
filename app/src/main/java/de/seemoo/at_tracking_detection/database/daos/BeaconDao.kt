@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import de.seemoo.at_tracking_detection.detection.PhantomTracker
 import de.seemoo.at_tracking_detection.database.models.Beacon
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDateTime
@@ -102,6 +103,7 @@ interface BeaconDao {
     @Query("SELECT beacon.* FROM beacon LEFT JOIN notification ON beacon.deviceAddress = notification.deviceAddress WHERE receivedAt < :deleteEverythingBefore AND notification.deviceAddress IS NULL AND beacon.deviceAddress IS NOT NULL AND beacon.deviceAddress <> ''")
     fun getBeaconsOlderThanWithoutNotifications(deleteEverythingBefore: LocalDateTime): List<Beacon>
 
-    @Query("SELECT * FROM beacon WHERE locationId = :locationId ORDER BY receivedAt DESC LIMIT 1")
+    /** Map marker popup: the newest phantom tracker beacon at a location (UI only). */
+    @Query("SELECT * FROM beacon WHERE locationId = :locationId AND deviceAddress LIKE '${PhantomTracker.ADDRESS_LIKE}' ORDER BY receivedAt DESC LIMIT 1")
     fun getMostRecentBeaconAtLocation(locationId: Int): Beacon?
 }

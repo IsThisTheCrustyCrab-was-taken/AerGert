@@ -10,12 +10,17 @@ import androidx.room.Transaction
 import androidx.room.Update
 import de.seemoo.at_tracking_detection.database.models.device.BaseDevice
 import de.seemoo.at_tracking_detection.database.relations.DeviceBeaconNotification
+import de.seemoo.at_tracking_detection.detection.PhantomTracker
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDateTime
 
+/**
+ * Queries that only feed the UI match [PhantomTracker.ADDRESS_LIKE]: the app shows only the phantom
+ * trackers from the server. The rest (detection, cleanup, data donation) still see every device.
+ */
 @Dao
 interface DeviceDao {
-    @Query("SELECT * FROM device ORDER BY hearted DESC, lastSeen DESC")
+    @Query("SELECT * FROM device WHERE address LIKE '${PhantomTracker.ADDRESS_LIKE}' ORDER BY hearted DESC, lastSeen DESC")
     fun getAll(): Flow<List<BaseDevice>>
 
     @Query("SELECT * FROM device WHERE lastSeen >= :since ORDER BY hearted DESC, lastSeen DESC")
@@ -24,13 +29,13 @@ interface DeviceDao {
     @Query("SELECT * FROM device WHERE lastSeen >= :since AND notificationSent == 1 ORDER BY hearted DESC, lastSeen DESC")
     fun getAllNotificationSinceFlow(since: LocalDateTime): Flow<List<BaseDevice>>
 
-    @Query("SELECT * FROM device WHERE lastSeen >= :since AND notificationSent == 1 ORDER BY hearted DESC, lastSeen DESC")
+    @Query("SELECT * FROM device WHERE lastSeen >= :since AND notificationSent == 1 AND address LIKE '${PhantomTracker.ADDRESS_LIKE}' ORDER BY hearted DESC, lastSeen DESC")
     fun getAllNotificationSince(since: LocalDateTime): List<BaseDevice>
 
-    @Query("SELECT * FROM device WHERE lastSeen >= :since AND notificationSent == 1 AND `ignore` == 0 ORDER BY hearted DESC, lastSeen DESC")
+    @Query("SELECT * FROM device WHERE lastSeen >= :since AND notificationSent == 1 AND `ignore` == 0 AND address LIKE '${PhantomTracker.ADDRESS_LIKE}' ORDER BY hearted DESC, lastSeen DESC")
     fun getAllTrackingDevicesNotIgnoredSince(since: LocalDateTime): List<BaseDevice>
 
-    @Query("SELECT COUNT(*) FROM device WHERE lastSeen >= :since AND notificationSent == 1 AND `ignore` == 0 AND safeTracker == 0")
+    @Query("SELECT COUNT(*) FROM device WHERE lastSeen >= :since AND notificationSent == 1 AND `ignore` == 0 AND safeTracker == 0 AND address LIKE '${PhantomTracker.ADDRESS_LIKE}'")
     fun getAllTrackingDevicesNotIgnoredSinceCount(since: LocalDateTime): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM device WHERE lastSeen >= :since AND notificationSent == 1")
@@ -63,10 +68,10 @@ interface DeviceDao {
     @Query("SELECT COUNT(*) FROM device WHERE safeTracker == 0")
     fun getTotalCount(): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM device WHERE lastSeen >= :since AND safeTracker == 0")
+    @Query("SELECT COUNT(*) FROM device WHERE lastSeen >= :since AND safeTracker == 0 AND address LIKE '${PhantomTracker.ADDRESS_LIKE}'")
     fun getCountNotTracking(since: LocalDateTime): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM device WHERE `ignore` == 1 AND safeTracker == 0")
+    @Query("SELECT COUNT(*) FROM device WHERE `ignore` == 1 AND safeTracker == 0 AND address LIKE '${PhantomTracker.ADDRESS_LIKE}'")
     fun getCountIgnored(): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM device WHERE firstDiscovery >= :since AND safeTracker == 0")
@@ -75,7 +80,7 @@ interface DeviceDao {
     @Query("SELECT COUNT(*) FROM device WHERE lastSeen >= :since AND safeTracker == 0")
     fun getCurrentlyMonitored(since: LocalDateTime): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM device WHERE lastSeen >= :since AND deviceType = :deviceType AND safeTracker == 0")
+    @Query("SELECT COUNT(*) FROM device WHERE lastSeen >= :since AND deviceType = :deviceType AND safeTracker == 0 AND address LIKE '${PhantomTracker.ADDRESS_LIKE}'")
     fun getCountForType(deviceType: String, since: LocalDateTime): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM device WHERE lastSeen >= :since AND (deviceType = :deviceType1 OR deviceType = :deviceType2) AND safeTracker == 0")
@@ -153,10 +158,10 @@ interface DeviceDao {
     @Query("SELECT * FROM device WHERE address LIKE :address LIMIT 1")
     fun observeByAddress(address: String): Flow<BaseDevice?>
 
-    @Query("SELECT COUNT(DISTINCT device.address) FROM device INNER JOIN beacon ON device.address = beacon.deviceAddress WHERE beacon.locationId = :locationId AND beacon.receivedAt >= :since")
+    @Query("SELECT COUNT(DISTINCT device.address) FROM device INNER JOIN beacon ON device.address = beacon.deviceAddress WHERE beacon.locationId = :locationId AND beacon.receivedAt >= :since AND device.address LIKE '${PhantomTracker.ADDRESS_LIKE}'")
     fun getDeviceCountAtLocation(locationId: Int, since: LocalDateTime): Int
 
     @RewriteQueriesToDropUnusedColumns
-    @Query("SELECT * FROM device INNER JOIN beacon ON device.address = beacon.deviceAddress WHERE beacon.locationId = :locationId AND beacon.receivedAt >= :since GROUP BY device.address ORDER BY MAX(beacon.receivedAt) DESC")
+    @Query("SELECT * FROM device INNER JOIN beacon ON device.address = beacon.deviceAddress WHERE beacon.locationId = :locationId AND beacon.receivedAt >= :since AND device.address LIKE '${PhantomTracker.ADDRESS_LIKE}' GROUP BY device.address ORDER BY MAX(beacon.receivedAt) DESC")
     fun getDevicesAtLocation(locationId: Int, since: LocalDateTime): List<BaseDevice>
 }

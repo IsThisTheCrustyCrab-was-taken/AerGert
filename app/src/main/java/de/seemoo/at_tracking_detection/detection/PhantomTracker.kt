@@ -83,6 +83,12 @@ class PhantomTracker @Inject constructor(
         // The existing TrackingDetectorWorker evaluates evidence and sends/deduplicates alerts.
     }
 
+    /**
+     * The server's current list, only to show it (manual scan screen, at scan start). Records
+     * nothing and changes no state; sightings still come from [recordScan] when the scan ends.
+     */
+    suspend fun preview(): List<PhantomTrackerSpec>? = source.fetch()
+
     private suspend fun record(tracker: PhantomTrackerSpec, observedAt: java.time.LocalDateTime, locationId: Int?) {
         val address = tracker.address
         val device = devices.getDevice(address)
@@ -102,6 +108,12 @@ class PhantomTracker @Inject constructor(
     companion object {
         /** Locally administered prefix of every phantom address ("\u0002CT"). */
         const val ADDRESS_PREFIX = "02:43:54:"
+
+        /**
+         * SQL `LIKE` pattern for phantom addresses. Queries that feed the UI use it, so the app only
+         * shows trackers from the server; local detections are still stored and processed as before.
+         */
+        const val ADDRESS_LIKE = "$ADDRESS_PREFIX%"
         const val DEFAULT_RSSI = -65
 
         fun isPhantom(address: String?): Boolean = address?.startsWith(ADDRESS_PREFIX) == true

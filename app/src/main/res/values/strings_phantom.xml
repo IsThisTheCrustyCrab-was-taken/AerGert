@@ -16,4 +16,6 @@
     <string name="bad_apple_default_name" translatable="false">Bad Apple</string>
     <string name="device_name_bad_apple" translatable="false">Bad Apple %s</string>
     <string name="explanation_bad_apple" translatable="false">Please note:\nThis apple has been following you in black and white.\nIf you see it on the map, it is already too late. Turn the sound up.</string>
+
+    <string name="phantom_scan_details_after_scan" translatable="false">Details are available once this scan has ended.</string>
 </resources>

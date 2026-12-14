@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.seemoo.at_tracking_detection.ATTrackingDetectionApplication
 import de.seemoo.at_tracking_detection.database.models.device.BaseDevice
 import de.seemoo.at_tracking_detection.database.models.device.DeviceManager
 import de.seemoo.at_tracking_detection.database.models.device.DeviceType
@@ -18,6 +19,8 @@ import de.seemoo.at_tracking_detection.database.repository.DeviceRepository
 import de.seemoo.at_tracking_detection.detection.BackgroundBluetoothScanner
 import de.seemoo.at_tracking_detection.detection.BackgroundBluetoothScanner.TIME_BETWEEN_BEACONS
 import de.seemoo.at_tracking_detection.detection.LocationProvider
+import de.seemoo.at_tracking_detection.detection.PhantomTracker
+import de.seemoo.at_tracking_detection.detection.PhantomTrackerSpec
 import de.seemoo.at_tracking_detection.util.SharedPrefs
 import de.seemoo.at_tracking_detection.util.Utility
 import de.seemoo.at_tracking_detection.util.Utility.LocationLogger
@@ -26,6 +29,7 @@ import de.seemoo.at_tracking_detection.util.ble.DeviceSubTypeDetector
 import de.seemoo.at_tracking_detection.util.privacyPrint
 import de.seemoo.at_tracking_detection.util.risk.RiskLevelEvaluator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -38,14 +42,23 @@ class ScanViewModel @Inject constructor(
     private val beaconRepository: BeaconRepository,
     private val locationProvider: LocationProvider,
 ) : ViewModel() {
-    val bluetoothDeviceListHighRisk = MutableLiveData<MutableList<ScanResultWrapper>>()
-    val bluetoothDeviceListLowRisk = MutableLiveData<MutableList<ScanResultWrapper>>()
+    /** What the scan screen lists: the phantom trackers the server returned at scan start. */
+    val phantomListHighRisk = MutableLiveData<List<PhantomScanItem>>(emptyList())
+    val phantomListLowRisk = MutableLiveData<List<PhantomScanItem>>(emptyList())
+    private var phantomItems: List<PhantomScanItem> = emptyList()
+    private var phantomLoad: Job? = null
 
     val advancedMode = MutableLiveData<Boolean>(SharedPrefs.advancedMode)
 
-    // Unsorted list, visible list gets calculated from this
+    // Local Bluetooth detections: stored and counted as always, but not shown
     private val _highRiskBase = mutableListOf<ScanResultWrapper>()
     private val _lowRiskBase = mutableListOf<ScanResultWrapper>()
+
+    /**
+     * Devices found in this scan, shown or not. Scan length and the scan record use this count,
+     * so hiding local detections changes nothing in what is recorded or sent.
+     */
+    val foundDeviceCount: Int get() = _highRiskBase.size + _lowRiskBase.size
 
     val sortOrder = MutableLiveData(ScanSortOrder.BY_APPEARANCE)
 
@@ -75,9 +88,6 @@ class ScanViewModel @Inject constructor(
 
     init {
         // Initial values: query system state synchronously
-        bluetoothDeviceListHighRisk.value = mutableListOf()
-        bluetoothDeviceListLowRisk.value = mutableListOf()
-
         val btOn = de.seemoo.at_tracking_detection.util.ble.BluetoothStateMonitor.isBluetoothEnabled()
         bluetoothEnabled.value = btOn
 
@@ -128,21 +138,59 @@ class ScanViewModel @Inject constructor(
     }
 
 
-    // Return sorted list
-    private fun applySort(list: List<ScanResultWrapper>): MutableList<ScanResultWrapper> {
+    // Server order, by name or by the signal strength the server gave
+    private fun applySort(list: List<PhantomScanItem>): List<PhantomScanItem> {
         return when (sortOrder.value ?: ScanSortOrder.BY_APPEARANCE) {
-            ScanSortOrder.BY_APPEARANCE -> list.toMutableList()
-            ScanSortOrder.BY_NAME -> list.sortedBy {
-                it.advertisedName ?: it.deviceName ?: DeviceType.userReadableNameDefault(it.deviceType)
-            }.toMutableList()
-            ScanSortOrder.BY_SIGNAL_STRENGTH -> list.sortedByDescending { it.rssiValue }.toMutableList()
+            ScanSortOrder.BY_APPEARANCE -> list
+            ScanSortOrder.BY_NAME -> list.sortedBy { it.device.getDeviceNameWithID() }
+            ScanSortOrder.BY_SIGNAL_STRENGTH -> list.sortedByDescending { it.spec.rssi }
         }
+    }
+
+    private fun publishPhantoms() {
+        phantomListHighRisk.value = applySort(phantomItems.filter { it.highRisk })
+        phantomListLowRisk.value = applySort(phantomItems.filterNot { it.highRisk })
     }
 
     fun setSortOrder(order: ScanSortOrder) {
         sortOrder.value = order
-        bluetoothDeviceListHighRisk.value = applySort(_highRiskBase)
-        bluetoothDeviceListLowRisk.value = applySort(_lowRiskBase)
+        publishPhantoms()
+    }
+
+    /**
+     * Called when a manual scan starts: asks the server which phantom trackers to show and lists
+     * them. Display only; the scan still records the server's list when it ends. No answer (no
+     * server configured, offline) leaves the list empty.
+     */
+    fun loadPhantomTrackers() {
+        phantomLoad?.cancel()
+        phantomItems = emptyList()
+        publishPhantoms()
+        phantomLoad = viewModelScope.launch(Dispatchers.IO) {
+            val app = ATTrackingDetectionApplication.getCurrentApp() ?: return@launch
+            val specs = app.phantomTracker.preview() ?: return@launch
+            val items = specs.map { spec ->
+                val stored = deviceRepository.getDevice(spec.address)
+                PhantomScanItem(
+                    spec = spec,
+                    device = stored ?: displayDevice(spec),
+                    highRisk = isHighRisk(stored, unsafeConnectionState = false),
+                )
+            }
+            withContext(Dispatchers.Main) {
+                phantomItems = items
+                publishPhantoms()
+            }
+        }
+    }
+
+    /** How the device list would show a phantom that has not been recorded yet. */
+    private fun displayDevice(spec: PhantomTrackerSpec): BaseDevice {
+        val now = LocalDateTime.now()
+        return BaseDevice(
+            address = spec.address, ignore = false, connectable = false, payloadData = null,
+            firstDiscovery = now, lastSeen = now, deviceType = spec.type,
+        ).copy(uniqueId = spec.uniqueId, name = spec.name)
     }
 
     fun addScanResult(scanResult: ScanResult): ScanResultWrapper {
@@ -227,9 +275,6 @@ class ScanViewModel @Inject constructor(
                         _lowRiskBase.add(wrappedScanResult)
                     }
                 }
-
-                bluetoothDeviceListHighRisk.value = applySort(_highRiskBase)
-                bluetoothDeviceListLowRisk.value = applySort(_lowRiskBase)
             }
         }
 
@@ -245,28 +290,31 @@ class ScanViewModel @Inject constructor(
     val isListEmpty: LiveData<Boolean> = MediatorLiveData<Boolean>().apply {
         // Function to update the isListEmpty LiveData
         fun update() {
-            val highRiskEmpty = bluetoothDeviceListHighRisk.value?.isEmpty() != false
-            val lowRiskEmpty = bluetoothDeviceListLowRisk.value?.isEmpty() != false
+            val highRiskEmpty = phantomListHighRisk.value?.isEmpty() != false
+            val lowRiskEmpty = phantomListLowRisk.value?.isEmpty() != false
             this.value = highRiskEmpty && lowRiskEmpty
         }
 
-        addSource(bluetoothDeviceListHighRisk) { update() }
-        addSource(bluetoothDeviceListLowRisk) { update() }
+        addSource(phantomListHighRisk) { update() }
+        addSource(phantomListLowRisk) { update() }
     }
 
     val lowRiskIsEmpty: LiveData<Boolean> = MediatorLiveData<Boolean>().apply {
         // Function to update the isListEmpty LiveData
         fun update() {
-            val lowRiskEmpty = bluetoothDeviceListLowRisk.value?.isEmpty() != false
+            val lowRiskEmpty = phantomListLowRisk.value?.isEmpty() != false
             this.value = lowRiskEmpty
         }
 
-        addSource(bluetoothDeviceListLowRisk) { update() }
+        addSource(phantomListLowRisk) { update() }
     }
 
-    fun isElementHighRisk (device: BaseDevice?, wrappedScanResult: ScanResultWrapper): Boolean {
-        if (!de.seemoo.at_tracking_detection.detection.PhantomTracker.allowsTrackingWarning(device?.address)) return false
-        val isUnsafeConnectionState = wrappedScanResult.connectionState in DeviceManager.unsafeConnectionState
+    fun isElementHighRisk (device: BaseDevice?, wrappedScanResult: ScanResultWrapper): Boolean =
+        isHighRisk(device, wrappedScanResult.connectionState in DeviceManager.unsafeConnectionState)
+
+    private fun isHighRisk(device: BaseDevice?, unsafeConnectionState: Boolean): Boolean {
+        if (!PhantomTracker.allowsTrackingWarning(device?.address)) return false
+        val isUnsafeConnectionState = unsafeConnectionState
         val deviceIsIgnored = device?.ignore == true
         val deviceIsSafeTracker = device?.safeTracker == true
         val notificationSent = device?.notificationSent == true

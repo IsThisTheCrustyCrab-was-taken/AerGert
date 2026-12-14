@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import de.seemoo.at_tracking_detection.detection.PhantomTracker
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDateTime
 import de.seemoo.at_tracking_detection.database.models.Location as LocationModel
@@ -21,10 +22,11 @@ interface LocationDao {
     @Query("SELECT MIN(firstDiscovery) FROM location")
     fun getEarliestLocationDate(): String?
 
-    @Query("SELECT * FROM location WHERE lastSeen >= :since ORDER BY lastSeen DESC")
+    /** Map markers: locations where a phantom tracker was seen since [since] (UI only). */
+    @Query("SELECT DISTINCT l.* FROM location l INNER JOIN beacon b ON l.locationId = b.locationId WHERE b.receivedAt >= :since AND b.deviceAddress LIKE '${PhantomTracker.ADDRESS_LIKE}' ORDER BY l.lastSeen DESC")
     fun getLocationsSince(since: LocalDateTime): List<LocationModel>
 
-    @Query("SELECT Count(*) FROM location WHERE lastSeen >= :since")
+    @Query("SELECT COUNT(DISTINCT l.locationId) FROM location l INNER JOIN beacon b ON l.locationId = b.locationId WHERE b.receivedAt >= :since AND b.deviceAddress LIKE '${PhantomTracker.ADDRESS_LIKE}'")
     fun getLocationsSinceCount(since: LocalDateTime): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM location WHERE locationId IS NOT NULL AND locationId != 0 ")
