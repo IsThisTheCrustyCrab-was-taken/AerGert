@@ -24,7 +24,6 @@ import de.seemoo.at_tracking_detection.R
 import de.seemoo.at_tracking_detection.ui.onboarding.BackgroundLocationFragment
 import de.seemoo.at_tracking_detection.ui.onboarding.IgnoreBatteryOptimizationFragment
 import de.seemoo.at_tracking_detection.ui.onboarding.LocationFragment
-import de.seemoo.at_tracking_detection.ui.onboarding.ShareDataFragment
 import de.seemoo.at_tracking_detection.ui.onboarding.UsageAccessFragment
 import de.seemoo.at_tracking_detection.util.MapUtils
 import de.seemoo.at_tracking_detection.util.SharedPrefs
@@ -277,8 +276,6 @@ class OnboardingActivity : AppIntro() {
         notificationSlide(slideNumber + 3)
 
         addSlide(IgnoreBatteryOptimizationFragment.newInstance())
-
-        addSlide(ShareDataFragment.newInstance())
 
         addSlide(UsageAccessFragment.newInstance())
 

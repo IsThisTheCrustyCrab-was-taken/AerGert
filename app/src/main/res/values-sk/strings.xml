@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AirGuard</string>
+    <string name="app_name">Ärgert</string>
 
     <string name="title_ignored_devices">Ignorované</string>
     <string name="title_dashboard">Domov</string>
@@ -30,7 +30,7 @@
     <string name="statistics_devices_monitored">Aktuálne monitorované zariadenia</string>
     <string name="settings_share_data_summary">Podporte projekt zdieľaním anonymných údajov</string>
     <string name="settings_share_data_title">Zúčastniť sa štúdie</string>
-    <string name="settings_advanced_mode_summary">Pridá do AirGuardu viac možností. Tieto možnosti sú určené pre pokročilých používateľov.</string>
+    <string name="settings_advanced_mode_summary">Pridá do Ärgertu viac možností. Tieto možnosti sú určené pre pokročilých používateľov.</string>
     <string name="settings_advanced_mode_title">Režim experta</string>
     <string name="settings_deactivate_scanning_title">Deaktivovať skenovanie na pozadí</string>
     <string name="settings_permanent_scanning_title">Trvalé skenovanie</string>
@@ -160,7 +160,7 @@
     <string name="onboarding_scan_title">Bluetooth skenovanie</string>
     <string name="onboarding_scan_description">Na skenovanie vášho okolia pre sledovacie zariadenia potrebujeme povolenie na skenovanie Bluetooth zariadení!</string>
     <string name="onboarding_connect_title">Bluetooth pripojenie</string>
-    <string name="onboarding_connect_description">Ak sa nájde sledovacie zariadenie, AirGuard vám dá možnosť prehrať na ňom zvuk. Na to potrebujeme povolenie na pripojenie k tomuto zariadeniu.</string>
+    <string name="onboarding_connect_description">Ak sa nájde sledovacie zariadenie, Ärgert vám dá možnosť prehrať na ňom zvuk. Na to potrebujeme povolenie na pripojenie k tomuto zariadeniu.</string>
     <string name="onboarding_notification_title">Odosielanie upozornení</string>
     <string name="website_description">Pozrite si našu webovú stránku</string>
     <string name="website">Webová stránka</string>
@@ -177,7 +177,7 @@
     <string name="found_x_trackers">Zistených %1$d trackerov počas posledných %2$d dní</string>
     <string name="last_scan_info">Posledné skenovanie: %s</string>
     <string name="last_discovery">Posledný tracker objavený o %s</string>
-    <string name="how_does_airguard_work">Ako funguje AirGuard?</string>
+    <string name="how_does_airguard_work">Ako funguje Ärgert?</string>
     <string name="notification_help">
         • Vyhľadajte tracker manuálne a prípadne spustite zvuk.\n<br />
         • Deaktivujte tracker odstránením batérie.\n<br />
@@ -221,9 +221,9 @@
     <string name="settings_app_theme_summary">Vyberte si tému!</string>
     <string name="settings_metric_title">Metrický systém</string>
     <string name="settings_metric_summary">Použiť metrický systém na zobrazenie vzdialeností</string>
-    <string name="info_text_all_devices">Tento zoznam zobrazuje všetky zariadenia, ktoré boli objavené pomocou AirGuardu za posledných 14 dní. To zahŕňa aj zariadenia, ktoré vás nesledovali. Identifikované trackery sú označené výkričníkom. Zariadenia môžete filtrovať pomocou tlačidla vpravo dole</string>
+    <string name="info_text_all_devices">Tento zoznam zobrazuje všetky zariadenia, ktoré boli objavené pomocou Ärgertu za posledných 14 dní. To zahŕňa aj zariadenia, ktoré vás nesledovali. Identifikované trackery sú označené výkričníkom. Zariadenia môžete filtrovať pomocou tlačidla vpravo dole</string>
     <string name="info_text_all_locations">Toto zobrazenie ukazuje všetky miesta, na ktorých bolo nájdené zariadenie. To zahŕňa aj zariadenia, ktoré nesledujú vašu polohu.</string>
-    <string name="empty_list_devices">Tento zoznam zobrazuje všetky zariadenia, ktoré boli nájdené pomocou AirGuardu za posledných 14 dní. Keďže je prázdny, nenašli sa žiadne zariadenia. Nezabudnite mať aktivovaný Bluetooth, pretože aplikácia dokáže nájsť potenciálne sledovacie zariadenia iba pomocou Bluetooth</string>
+    <string name="empty_list_devices">Tento zoznam zobrazuje všetky zariadenia, ktoré boli nájdené pomocou Ärgertu za posledných 14 dní. Keďže je prázdny, nenašli sa žiadne zariadenia. Nezabudnite mať aktivovaný Bluetooth, pretože aplikácia dokáže nájsť potenciálne sledovacie zariadenia iba pomocou Bluetooth</string>
     <string name="empty_list_trackers">Tento zoznam zobrazuje iba zariadenia, ktoré sledovali vašu polohu za posledných 14 dní. Keďže je prázdny, žiadne zariadenie sa vás nepokúsilo sledovať a sledovať vašu polohu. Vždy, keď vás zariadenie sleduje, dostanete upozornenie. Nezabudnite mať aktivovaný Bluetooth, aby ste našli sledovacie zariadenia. Pomocou tlačidla nižšie si môžete zobraziť všetky zariadenia, aj tie, ktoré neboli identifikované ako tracker.</string>
     <string name="empty_list_others">Pre vybrané filtre neboli nájdené žiadne zariadenia. Filtre môžete zmeniť kliknutím na tlačidlo v ľavom hornom rohu alebo zobrazením všetkých zariadení.</string>
     <string name="show_all_button">Zobraziť všetky zariadenia</string>
@@ -240,7 +240,7 @@
     <string name="notification_ignore_device">IGNOROVAŤ ZARIADENIE</string>
     <string name="notification_false_alarm">FALOŠNÝ POPLACH</string>
     <string name="last_scans">Posledné skenovania</string>
-    <string name="tip_airtag_testing"><b>Testujete aplikáciu?</b> AirTagy je možné objaviť iba vtedy, keď sú pripojené k blízkemu iPhone / iPadu, ak je to povolené v nastaveniach. Inak musia byť AirTagy / SmartTagy odpojené od Bluetooth na 15 minút, aby ich bolo možné v aplikácii objaviť. AirGuard neukladá pripojené trackery. </string>
+    <string name="tip_airtag_testing"><b>Testujete aplikáciu?</b> AirTagy je možné objaviť iba vtedy, keď sú pripojené k blízkemu iPhone / iPadu, ak je to povolené v nastaveniach. Inak musia byť AirTagy / SmartTagy odpojené od Bluetooth na 15 minút, aby ich bolo možné v aplikácii objaviť. Ärgert neukladá pripojené trackery. </string>
     <string name="none">Žiadne</string>
     <string name="already_scanning_warning">Aplikácia už skenuje na pozadí. Počkajte 10 sekúnd a reštartujte manuálne skenovanie</string>
     <string name="settings_use_low_power_ble_title">Režim skenovania s nízkou spotrebou</string>
@@ -321,7 +321,7 @@
     <string name="samsung_tracker_name">Samsung Tracker</string>
     <string name="tile">Tile</string>
     <string name="google_find_my">Zariadenia Google "Find My Device"</string>
-    <string name="airguard_for_android">AirGuard pre Android</string>
+    <string name="airguard_for_android">Ärgert pre Android</string>
     <string name="version_number">Verzia %s</string>
     <string name="contact_us">Kontaktujte nás</string>
 
@@ -342,7 +342,7 @@
     <string name="observe_tracker_start_observation">Spustiť sledovanie</string>
     <string name="observe_tracker_stop_observation">Zastaviť sledovanie</string>
     <string name="observe_tracker_stop_observation_explanation">Tento tracker je momentálne sledovaný.</string>
-    <string name="observe_tracker_explanation">Ak si nie ste istí, či vás tento tracker sleduje, môžete ho manuálne sledovať. \n\nO hodinu AirGuard vyhľadá tento tracker a okamžite doručí upozornenie, aj keď ste sa s týmto trackerom nepohybovali. Ak tracker už nie je nablízku, dostanete o tom tiež upozornenie.</string>
+    <string name="observe_tracker_explanation">Ak si nie ste istí, či vás tento tracker sleduje, môžete ho manuálne sledovať. \n\nO hodinu Ärgert vyhľadá tento tracker a okamžite doručí upozornenie, aj keď ste sa s týmto trackerom nepohybovali. Ak tracker už nie je nablízku, dostanete o tom tiež upozornenie.</string>
     <string name="observe_tracker_changing_id">Upozorňujeme, že tento tracker môže zmeniť svoj identifikátor. Preto vás môže stále sledovať, aj keď ho nedokážeme zistiť.</string>
     <string name="observe_tracker_success">Sledovanie spustené</string>
     <string name="observe_tracker_stopped">Sledovanie zastavené</string>
@@ -438,7 +438,7 @@
     <string name="export_trackers_map">Mapa: %s</string>
     <string name="export_trackers_map_still_loading">Mapa sa stále načítava…</string>
     <string name="export_trackers_signal_strength">Sila signálu: %d"</string>
-    <string name="export_trackers_created_by">Vytvorené aplikáciou AirGuard %s pre Android</string>
+    <string name="export_trackers_created_by">Vytvorené aplikáciou Ärgert %s pre Android</string>
     <string name="export_trackers_basic_info_title">Informácie:</string>
     <string name="export_trackers_map_title">Mapa:</string>
     <string name="export_trackers_detections_title">Tento tracker bol nájdený na:</string>
@@ -452,7 +452,7 @@
 
     <string name="samsung_bug_notification_title">Zistená chyba Bluetooth</string>
     <string name="samsung_bug_notification_text">Vaše zariadenie je ovplyvnené chybou, ktorá sa vyskytuje na niektorých zariadeniach s Androidom 15 alebo novším. Všetky aplikácie momentálne nemôžu používať skenovanie Bluetooth Low Energy. Reštartujte telefón, aby ste to opravili.</string>
-    <string name="generic_bluetooth_bug_notification_text">Vyskytli sa problémy pri skenovaní bluetooth. Uistite sa, že AirGuard má všetky požadované povolenia a že je zapnutý Bluetooth. Ak táto chyba stále pretrváva, skúste reštartovať telefón.</string>
+    <string name="generic_bluetooth_bug_notification_text">Vyskytli sa problémy pri skenovaní bluetooth. Uistite sa, že Ärgert má všetky požadované povolenia a že je zapnutý Bluetooth. Ak táto chyba stále pretrváva, skúste reštartovať telefón.</string>
 
     <string name="device_comment_hint">Pridať komentár</string>
     <string name="notification_permission_missing_title">Povolenie na upozornenia je zakázané</string>
@@ -489,12 +489,12 @@
     <string name="tracking_feedback_subtitle">Pomôžte nám s naším výskumom</string>
 
     <string name="title_tracking">Zariadenie s týmto ID: {deviceAddress} by vás mohlo sledovať</string>
-    <string name="settings_deactivate_scanning_summary">Toto deaktivuje AirGuard na pozadí. Upozornenie: Už nebudete varovaní, ak vás bude sledovať tracker.</string>
+    <string name="settings_deactivate_scanning_summary">Toto deaktivuje Ärgert na pozadí. Upozornenie: Už nebudete varovaní, ak vás bude sledovať tracker.</string>
     <string name="notification_permission_missing_text">Oznámenia sú pre túto aplikáciu zakázané. Nebudete varovaní, keď by vás mohol sledovať tracker. Ak to chcete zmeniť, povoľte oznámenia pre túto aplikáciu v nastaveniach systému.</string>
     <string name="background_location_permission_missing_text">Povolenie na polohu na pozadí nebolo tejto aplikácii udelené. Nebudete varovaní, keď by vás mohol sledovať tracker, kým je aplikácia zatvorená. Ak to chcete zmeniť, povoľte polohu na pozadí pre túto aplikáciu v nastaveniach systému.</string>
     <string name="export_trackers_following">Tracker vás mohol sledovať</string>
     <string name="tracking_observe_tracker_subtitle">Zistite, či by vás tento tracker mohol sledovať</string>
-    <string name="airguard_detection_explanation">S pomocou informácií o polohe môže AirGuard zistiť, či vás tracker sleduje na viacerých miestach!</string>
+    <string name="airguard_detection_explanation">S pomocou informácií o polohe môže Ärgert zistiť, či vás tracker sleduje na viacerých miestach!</string>
     <string name="airguard_notification_explanation">Dostanete upozornenie, keď by vás mohlo sledovať potenciálne sledovacie zariadenie! Karta vyššie potom zmení farbu na oranžovú alebo červenú.</string>
     <string name="onboarding_notification_description">Aby sme vám mohli posielať upozornenia, keď zistíme, že by vás mohol sledovať tracker, potrebujeme povolenie na zasielanie oznámení.</string>
     <plurals name="notification_text_base">
@@ -509,14 +509,14 @@
     <string name="notification_title_vocal">%s vás môže sledovať</string>
     <string name="notification_title_consonant">%s vás môže sledovať</string>
     <string name="notification_title_multiple">%s vás môžu sledovať</string>
-    <string name="settings_device_filter_summary">Vyberte, ktoré typy zariadení má AirGuard ignorovať. Vybrané typy zariadení sa nezobrazia v manuálnom skenovaní a nebudete upozornení, ak by vás takéto zariadenie mohlo sledovať.</string>
+    <string name="settings_device_filter_summary">Vyberte, ktoré typy zariadení má Ärgert ignorovať. Vybrané typy zariadení sa nezobrazia v manuálnom skenovaní a nebudete upozornení, ak by vás takéto zariadenie mohlo sledovať.</string>
     <plurals name="notification_observe_tracker_positive">
         <item quantity="one">Tracker, ktorý ste pozorovali, vás mohol sledovať aspoň %d hodinu.</item>
         <item quantity="few">Tracker, ktorý ste pozorovali, vás mohol sledovať aspoň %d hodiny.</item>
         <item quantity="many">Tracker, ktorý ste pozorovali, vás mohol sledovať aspoň %d hodiny.</item>
         <item quantity="other">Tracker, ktorý ste pozorovali, vás mohol sledovať aspoň %d hodín.</item>
     </plurals>
-    <string name="airguard_scan_explanation">AirGuard používa Bluetooth na vyhľadávanie zariadení, ktoré by vás mohli sledovať.</string>
+    <string name="airguard_scan_explanation">Ärgert používa Bluetooth na vyhľadávanie zariadení, ktoré by vás mohli sledovať.</string>
     <string name="info_text_only_trackers">Tento zoznam zobrazuje iba trackery, ktoré vás mohli sledovať v posledných 14 dňoch. Ak chcete zobraziť všetky zariadenia, môžete zmeniť filter pomocou tlačidla v pravom dolnom rohu.</string>
     <string name="confirm_deactivating_background_scan_text">Naozaj chcete deaktivovať skenovanie na pozadí? Ak potvrdíte, nebudete už dostávať upozornenia na potenciálne trackery, ktoré by vás mohli sledovať.</string>
 
@@ -537,7 +537,7 @@
     <string name="sort_check_first_discovered_description">Vybrané radenie: podľa prvého objavenia</string>
     <string name="not_ignored">Nie je ignorované</string>
     <string name="not_notified">Bez upozornenia</string>
-    <string name="empty_list_no_devices">Neboli nájdené žiadne zariadenia. AirGuard skenuje Bluetooth sledovacie zariadenia na pozadí. Uistite sa, že je Bluetooth zapnutý a aplikácia má potrebné oprávnenia na skenovanie zariadení.</string>
+    <string name="empty_list_no_devices">Neboli nájdené žiadne zariadenia. Ärgert skenuje Bluetooth sledovacie zariadenia na pozadí. Uistite sa, že je Bluetooth zapnutý a aplikácia má potrebné oprávnenia na skenovanie zariadení.</string>
 
     <string name="filter_marked_headline">Označené</string>
     <string name="filter_marked">označené</string>
@@ -563,7 +563,7 @@
     <string name="settings_use_dynamic_colors_summary">Dynamicky prispôsobí farby aplikácie vašej tapete</string>
 
     <string name="settings_auto_detect_device_types_title">Automatická detekcia typu trackera</string>
-    <string name="settings_auto_detect_device_types_summary">Automaticky sa pripojiť k potenciálnym trackerom na určenie ich presného typu počas manuálneho skenovania. Ak je táto možnosť vypnutá, AirGuard sa nikdy nepripojí k trackeru bez vašej požiadavky. Zapnutie tejto funkcie zvýši spotrebu batérie.</string>
+    <string name="settings_auto_detect_device_types_summary">Automaticky sa pripojiť k potenciálnym trackerom na určenie ich presného typu počas manuálneho skenovania. Ak je táto možnosť vypnutá, Ärgert sa nikdy nepripojí k trackeru bez vašej požiadavky. Zapnutie tejto funkcie zvýši spotrebu batérie.</string>
 
     <string name="load_all_occurrences">Načítať všetky výskyty</string>
     <string name="scroll_button">Posunie na začiatok alebo koniec tohto zobrazenia</string>
@@ -575,7 +575,7 @@
     <string name="settings_raw_data_export_summary">Exportovať všetky zhromaždené surové údaje ako súbory CSV v archíve ZIP</string>
     <string name="raw_data_export_label">Export surových údajov</string>
     <string name="raw_data_export_title">Exportovať surové údaje</string>
-    <string name="raw_data_export_explanation">Pomocou tlačidla na stiahnutie nižšie môžete exportovať všetky surové údaje, ktoré AirGuard zhromaždil a uložil lokálne vo vašom zariadení. Export obsahuje štyri súbory CSV zabalené v archíve ZIP. Tieto údaje sú určené na odbornú analýzu.</string>
+    <string name="raw_data_export_explanation">Pomocou tlačidla na stiahnutie nižšie môžete exportovať všetky surové údaje, ktoré Ärgert zhromaždil a uložil lokálne vo vašom zariadení. Export obsahuje štyri súbory CSV zabalené v archíve ZIP. Tieto údaje sú určené na odbornú analýzu.</string>
     <string name="raw_data_export_files_title">Exportované súbory</string>
     <string name="raw_data_export_file_devices">devices.csv – objavené zariadenia Bluetooth</string>
     <string name="raw_data_export_file_beacons">beacons.csv – prijaté reklamné pakety BLE</string>

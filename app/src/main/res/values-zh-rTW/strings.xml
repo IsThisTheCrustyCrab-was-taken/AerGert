@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AirGuard</string>
+    <string name="app_name">Ärgert</string>
 
     <string name="title_ignored_devices">已忽略的裝置</string>
     <string name="title_dashboard">控制面板</string>
@@ -141,7 +141,7 @@
     <string name="onboarding_scan_title">藍牙掃描</string>
     <string name="onboarding_scan_description">我們需要藍牙掃描權限去掃描周圍的追蹤裝置！</string>
     <string name="onboarding_connect_title">藍牙連線</string>
-    <string name="onboarding_connect_description">如果找到追蹤裝置，AirGuard 可以讓您在其上播放音效。為此，我們需要連線到此裝置的權限。</string>
+    <string name="onboarding_connect_description">如果找到追蹤裝置，Ärgert 可以讓您在其上播放音效。為此，我們需要連線到此裝置的權限。</string>
     <string name="onboarding_notification_title">發送通知</string>
     <string name="scan_result_item_image_description">掃描結果項目</string>
     <string name="scan_result_no_devices">未找到追蹤裝置。您是安全的！\n我們只掃描 Apple Find My 追蹤器（AirTags）、Google "Find My Device" 裝置、Galaxy SmartTags、Pebblebees、Chipolos 和 Tiles / Life360。</string>
@@ -156,7 +156,7 @@
     <string name="found_x_trackers">檢測到 %1$d 個追蹤器（在過去的 %2$d 天內）</string>
     <string name="last_scan_info">最後掃描：%s</string>
     <string name="last_discovery">最後在 %s 發現追蹤器</string>
-    <string name="how_does_airguard_work">AirGuard 如何運作？</string>
+    <string name="how_does_airguard_work">Ärgert 如何運作？</string>
     <string name="notification_help">
         • 手動掃描追蹤器並最終觸發音效。\n<br />
         • 透過移除電池來停用追蹤器。\n<br />
@@ -198,9 +198,9 @@
     <string name="settings_app_theme_summary">選擇一個佈景主題！</string>
     <string name="settings_metric_title">公制</string>
     <string name="settings_metric_summary">使用公制來顯示距離</string>
-    <string name="info_text_all_devices">此清單顯示在過去 14 天內由 AirGuard 發現的所有裝置。這包括並未追蹤您的裝置。已識別的追蹤器會被標記為驚嘆號。您可以使用右下角的按鈕篩選裝置。</string>
+    <string name="info_text_all_devices">此清單顯示在過去 14 天內由 Ärgert 發現的所有裝置。這包括並未追蹤您的裝置。已識別的追蹤器會被標記為驚嘆號。您可以使用右下角的按鈕篩選裝置。</string>
     <string name="info_text_all_locations">此檢視顯示找到裝置的所有位置。這包括並未追蹤您的位置的裝置。</string>
-    <string name="empty_list_devices">此清單顯示在過去 14 天內由 AirGuard 發現的所有裝置。由於清單為空，表示沒有找到任何裝置。請記住，應用程式只能透過使用藍牙找到潛在的追蹤裝置，因此請確保藍牙已啟用。</string>
+    <string name="empty_list_devices">此清單顯示在過去 14 天內由 Ärgert 發現的所有裝置。由於清單為空，表示沒有找到任何裝置。請記住，應用程式只能透過使用藍牙找到潛在的追蹤裝置，因此請確保藍牙已啟用。</string>
     <string name="empty_list_trackers">此清單僅顯示在過去 14 天內追蹤您的裝置。由於清單中沒有內容，表示沒有找到任何嘗試追蹤您裝置。每當有裝置追蹤您的位置時，您都會收到通知。請確保藍牙已啟用以找到追蹤裝置。使用下面的按鈕，您可以檢視所有裝置，即使它們並未被識別為追蹤器。</string>
     <string name="show_all_button">顯示所有裝置</string>
     <string name="empty_image_content_description">顯示一個空的清單</string>
@@ -216,7 +216,7 @@
     <string name="notification_ignore_device">忽略裝置</string>
     <string name="notification_false_alarm">誤報</string>
     <string name="last_scans">最近掃描</string>
-    <string name="tip_airtag_testing"><b>測試應用程式？</b> 如果在設定中啟用了此功能，AirTag 只能在與附近的 iPhone / iPad 連線時被發現。否則，AirTag / SmartTag 需要從藍牙斷開連線 15 分鐘才能在應用程式中被發現。AirGuard 不會儲存已連線的追蹤器。</string>
+    <string name="tip_airtag_testing"><b>測試應用程式？</b> 如果在設定中啟用了此功能，AirTag 只能在與附近的 iPhone / iPad 連線時被發現。否則，AirTag / SmartTag 需要從藍牙斷開連線 15 分鐘才能在應用程式中被發現。Ärgert 不會儲存已連線的追蹤器。</string>
     <string name="none">無</string>
     <string name="already_scanning_warning">應用程式已在背景中掃描。請等待 10 秒，然後重新開始手動掃描</string>
     <string name="settings_use_low_power_ble_title">低功耗掃描模式</string>
@@ -287,14 +287,14 @@
     <string name="pebblebee">Pebblebee</string>
     <string name="find_my_device">Find My 裝置</string>
     <string name="tile">Tile</string>
-    <string name="airguard_for_android">AirGuard for Android</string>
+    <string name="airguard_for_android">Ärgert for Android</string>
     <string name="version_number">版本 %s</string>
     <string name="contact_us">聯絡我們</string>
 
     <string name="observe_tracker_title">觀察追蹤器</string>
     <string name="observe_tracker_clock_description">時鐘的圖片</string>
     <string name="observe_tracker_start_observation">開始觀察</string>
-    <string name="observe_tracker_explanation">如果您不確定此追蹤器是否在追蹤您，您可以手動觀察它。\n\n在一小時內，AirGuard 將搜尋此追蹤器並立即發送通知，即使您並未與此追蹤器一起移動。如果追蹤器不再附近，您也會收到相關通知。</string>
+    <string name="observe_tracker_explanation">如果您不確定此追蹤器是否在追蹤您，您可以手動觀察它。\n\n在一小時內，Ärgert 將搜尋此追蹤器並立即發送通知，即使您並未與此追蹤器一起移動。如果追蹤器不再附近，您也會收到相關通知。</string>
     <string name="observe_tracker_success">已開始觀察</string>
     <string name="observe_tracker_failure">您已在觀察此追蹤器</string>
     <string name="credits">致謝</string>
@@ -323,7 +323,7 @@
     <string name="device_name_find_my_device_apple">Apple「尋找」%s</string>
     <string name="device_name_find_my_device_google">Google「尋找我的裝置」%s</string>
     <string name="title_article">文章</string>
-    <string name="settings_advanced_mode_summary">為 AirGuard 增加更多選項。這些選項是專為進階使用者設計的。</string>
+    <string name="settings_advanced_mode_summary">為 Ärgert 增加更多選項。這些選項是專為進階使用者設計的。</string>
     <string name="settings_advanced_mode_title">專家模式</string>
     <string name="settings_permanent_scanning_summary">使用常駐背景掃描。啟用此功能可獲得更準確的結果，但可能會影響應用程式的穩定性。如有疑問：請保持此選項為停用狀態。</string>
     <string name="notification_observe_tracker_error">觀察此追蹤器時發生錯誤。請重試。</string>
@@ -422,7 +422,7 @@
     <string name="export_trackers_map">地圖：%s</string>
     <string name="export_trackers_map_still_loading">地圖仍在載入中…</string>
     <string name="export_trackers_signal_strength">訊號強度：%d</string>
-    <string name="export_trackers_created_by">由 AirGuard %s for Android 建立</string>
+    <string name="export_trackers_created_by">由 Ärgert %s for Android 建立</string>
     <string name="export_trackers_basic_info_title">資訊：</string>
     <string name="export_trackers_map_title">地圖：</string>
     <string name="export_trackers_detections_title">發現此追蹤器的地點：</string>
@@ -434,7 +434,7 @@
     <string name="export_trackers_no_internet_during_generation">地圖無法載入，因為在產生此文件時沒有可用的網際網路連線。</string>
     <string name="samsung_bug_notification_title">偵測到藍牙錯誤</string>
     <string name="samsung_bug_notification_text">您的裝置受到一個發生在部分執行 Android 15 或更高版本裝置上的錯誤影響。目前所有應用程式皆無法使用低功耗藍牙 (BLE) 掃描。請重新啟動您的手機以修復此問題。</string>
-    <string name="generic_bluetooth_bug_notification_text">掃描藍牙時發生問題。請確認 AirGuard 擁有所有必要的權限，且藍牙已開啟。如果錯誤仍然存在，請嘗試重新啟動您的手機。</string>
+    <string name="generic_bluetooth_bug_notification_text">掃描藍牙時發生問題。請確認 Ärgert 擁有所有必要的權限，且藍牙已開啟。如果錯誤仍然存在，請嘗試重新啟動您的手機。</string>
     <string name="device_comment_hint">新增註解</string>
     <string name="notification_permission_missing_title">通知權限已停用</string>
     <string name="background_location_permission_missing_title">背景定位權限已停用</string>
@@ -468,12 +468,12 @@
     <string name="tracking_feedback_subtitle">協助我們進行研究</string>
 
     <string name="title_tracking">具有此 ID 的裝置：{deviceAddress} 可能正在跟蹤您</string>
-    <string name="settings_deactivate_scanning_summary">這將停用 AirGuard 在背景執行。請注意：如果有追蹤器在跟蹤您，您將不再收到警告。</string>
+    <string name="settings_deactivate_scanning_summary">這將停用 Ärgert 在背景執行。請注意：如果有追蹤器在跟蹤您，您將不再收到警告。</string>
     <string name="notification_permission_missing_text">此應用程式的通知已停用。當有追蹤器可能正在跟蹤您時，您將不會收到警告。若要更改此設定，請在系統設定中啟用此應用程式的通知。</string>
     <string name="background_location_permission_missing_text">尚未授予此應用程式背景位置權限。當此應用程式關閉時，若有追蹤器可能正在跟蹤您，您將不會收到警告。若要更改此設定，請在系統設定中啟用此應用程式的背景位置權限。</string>
     <string name="export_trackers_following">追蹤器可能一直在跟蹤您</string>
     <string name="tracking_observe_tracker_subtitle">找出此追蹤器是否可能正在跟蹤您</string>
-    <string name="airguard_detection_explanation">藉助位置資訊，AirGuard 可以偵測追蹤器是否在多個地點跟蹤您！</string>
+    <string name="airguard_detection_explanation">藉助位置資訊，Ärgert 可以偵測追蹤器是否在多個地點跟蹤您！</string>
     <string name="airguard_notification_explanation">當有潛在的追蹤裝置可能正在跟蹤您時，您會收到通知！上面的卡片將會變成橙色或紅色。</string>
     <string name="onboarding_notification_description">為了在我們識別出可能有追蹤器跟蹤您時發送通知，我們需要發送通知的權限。</string>
     <plurals name="notification_text_base">
@@ -485,11 +485,11 @@
     <string name="notification_title_vocal">%s 可能會跟蹤您</string>
     <string name="notification_title_consonant">%s 可能會跟蹤您</string>
     <string name="notification_title_multiple">%s 可能會跟蹤您</string>
-    <string name="settings_device_filter_summary">選擇 AirGuard 應忽略的裝置類型。選定的裝置類型將不會顯示在手動掃描中，並且如果此類裝置可能正在跟蹤您，您也不會收到通知。</string>
+    <string name="settings_device_filter_summary">選擇 Ärgert 應忽略的裝置類型。選定的裝置類型將不會顯示在手動掃描中，並且如果此類裝置可能正在跟蹤您，您也不會收到通知。</string>
     <plurals name="notification_observe_tracker_positive">
         <item quantity="other">您觀察到的追蹤器可能已經跟蹤您至少 %d 小時。</item>
     </plurals>
-    <string name="airguard_scan_explanation">AirGuard 使用藍牙掃描可能正在跟蹤您的裝置。</string>
+    <string name="airguard_scan_explanation">Ärgert 使用藍牙掃描可能正在跟蹤您的裝置。</string>
     <string name="info_text_only_trackers">此列表僅顯示過去 14 天內可能一直在跟蹤您的追蹤器。若要查看所有裝置，您可以使用右下角的按鈕更改篩選器。</string>
     <string name="confirm_deactivating_background_scan_text">您確定要停用背景掃描嗎？如果您確認，您將不會再收到關於可能跟蹤您的潛在追蹤器的通知。</string>
 
@@ -510,7 +510,7 @@
     <string name="sort_check_first_discovered_description">已選排序順序：按首次發現時間</string>
     <string name="not_ignored">未忽略</string>
     <string name="not_notified">未通知</string>
-    <string name="empty_list_no_devices">未找到任何裝置。AirGuard 在背景掃描藍牙追蹤裝置。請確保藍牙已啟用，並且應用程式具有掃描裝置所需的權限。</string>
+    <string name="empty_list_no_devices">未找到任何裝置。Ärgert 在背景掃描藍牙追蹤裝置。請確保藍牙已啟用，並且應用程式具有掃描裝置所需的權限。</string>
 
     <string name="filter_marked_headline">已標記</string>
     <string name="filter_marked">已標記</string>
@@ -536,7 +536,7 @@
     <string name="settings_use_dynamic_colors_summary">將應用程式顏色動態匹配您的桌布</string>
 
     <string name="settings_auto_detect_device_types_title">自動偵測追蹤器類型</string>
-    <string name="settings_auto_detect_device_types_summary">在手動掃描期間自動連接到潛在的追蹤器，以確定其確切類型。如果關閉此選項，AirGuard 將永遠不會在未經您要求的情況下連接到追蹤器。開啟此選項會增加電池消耗。</string>
+    <string name="settings_auto_detect_device_types_summary">在手動掃描期間自動連接到潛在的追蹤器，以確定其確切類型。如果關閉此選項，Ärgert 將永遠不會在未經您要求的情況下連接到追蹤器。開啟此選項會增加電池消耗。</string>
 
     <string name="load_all_occurrences">載入所有出現記錄</string>
     <string name="scroll_button">捲動到此視圖的頂部或底部</string>
@@ -549,7 +549,7 @@
     <string name="settings_raw_data_export_summary">將所有已收集的原始資料匯出為 ZIP 壓縮檔中的 CSV 檔案</string>
     <string name="raw_data_export_label">原始資料匯出</string>
     <string name="raw_data_export_title">匯出原始資料</string>
-    <string name="raw_data_export_explanation">使用下方的下載按鈕，您可以匯出 AirGuard 在您的裝置上本機儲存的所有原始資料。匯出內容包含四個 CSV 檔案，並打包成 ZIP 壓縮檔。這些資料僅供專家分析使用。</string>
+    <string name="raw_data_export_explanation">使用下方的下載按鈕，您可以匯出 Ärgert 在您的裝置上本機儲存的所有原始資料。匯出內容包含四個 CSV 檔案，並打包成 ZIP 壓縮檔。這些資料僅供專家分析使用。</string>
     <string name="raw_data_export_files_title">已匯出的檔案</string>
     <string name="raw_data_export_file_devices">devices.csv – 已偵測到的藍牙裝置</string>
     <string name="raw_data_export_file_beacons">beacons.csv – 已接收的 BLE 廣播封包</string>

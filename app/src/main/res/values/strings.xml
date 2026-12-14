@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AirGuard</string>
+    <string name="app_name">Ärgert</string>
 
     <string name="ctf_warning_title" translatable="false">Security Warning – Educational CTF Build</string>
     <string name="ctf_warning_message" translatable="false">This is a modified AirGuard build for a university Mobile Security CTF. It may contain malicious functionality and is intended only for educational use.\n\nUse only test devices and synthetic data in controlled testing environments. Never install this build on personal devices or use it in production environments. Do not distribute this APK to others.</string>
@@ -43,7 +43,7 @@
     <string name="statistics_devices_monitored">Devices Currently Monitored</string>
     <string name="settings_share_data_summary">Support the project by sharing some anonymous data</string>
     <string name="settings_share_data_title">Participate in study</string>
-    <string name="settings_advanced_mode_summary">Adds more options to AirGuard. These options are meant for advanced users.</string>
+    <string name="settings_advanced_mode_summary">Adds more options to Ärgert. These options are meant for advanced users.</string>
     <string name="settings_advanced_mode_title">Expert Mode</string>
     <string name="settings_deactivate_scanning_title">Deactivate background scan</string>
     <string name="settings_permanent_scanning_title">Permanent scanning</string>
@@ -174,7 +174,7 @@
     <string name="onboarding_scan_title">Bluetooth Scanning</string>
     <string name="onboarding_scan_description">To scan your surrounding for tracking devices, we need the permission to scan for Bluetooth devices!</string>
     <string name="onboarding_connect_title">Bluetooth Connect</string>
-    <string name="onboarding_connect_description">If a tracking device is found, AirGuard gives you the ability to play a sound on it. For this we need the permission to connect to this device.</string>
+    <string name="onboarding_connect_description">If a tracking device is found, Ärgert gives you the ability to play a sound on it. For this we need the permission to connect to this device.</string>
     <string name="onboarding_notification_title">Sending Notifications</string>
     <string name="website_description">Check out our Website</string>
     <string name="website">Website</string>
@@ -191,7 +191,7 @@
     <string name="found_x_trackers">Detected %1$d tracker during the last %2$d days</string>
     <string name="last_scan_info">Last scan: %s</string>
     <string name="last_discovery">Last tracker discovered at %s</string>
-    <string name="how_does_airguard_work">How does AirGuard work?</string>
+    <string name="how_does_airguard_work">How does Ärgert work?</string>
     <string name="notification_help">
         • Scan for the tracker manually and eventually trigger the sound.\n<br />
         • Deactivate the tracker by removing the battery.\n<br />
@@ -238,9 +238,9 @@
     <string name="settings_app_theme_summary">Choose a theme!</string>
     <string name="settings_metric_title">Metric System</string>
     <string name="settings_metric_summary">Use the metric system to display distances</string>
-    <string name="info_text_all_devices">This list shows all devices that have been discovered with AirGuard in the last 14 days. This includes devices that are not tracking you. Identified trackers are marked with a exclamation mark. You can filter the devices by using the button in the bottom-right corner</string>
+    <string name="info_text_all_devices">This list shows all devices that have been discovered with Ärgert in the last 14 days. This includes devices that are not tracking you. Identified trackers are marked with a exclamation mark. You can filter the devices by using the button in the bottom-right corner</string>
     <string name="info_text_all_locations">This view shows all locations at which a device has been found. This does include devices, which are not tracking your location.</string>
-    <string name="empty_list_devices">This list shows all devices that have been found with AirGuard in the past 14 days. Since it is empty no devices have been found. Remember to keep Bluetooth activated, because the app can only find potential tracking devices by using Bluetooth</string>
+    <string name="empty_list_devices">This list shows all devices that have been found with Ärgert in the past 14 days. Since it is empty no devices have been found. Remember to keep Bluetooth activated, because the app can only find potential tracking devices by using Bluetooth</string>
     <string name="empty_list_trackers">This list shows only devices that were tracking your location in the past 14 days. Since it is empty no device has attempted to follow you and track your location. Whenever a device is tracking your location, you will receive a notification. Remember to keep Bluetooth activated to find tracking devices. With the button below you can view all devices, even those which have not been identified as a tracker.</string>
     <string name="empty_list_others">There are no devices that have been identified for the selected filters. You can change filters by clicking the button in the top-left corner or by showing all devices.</string>
     <string name="show_all_button">Show all devices</string>
@@ -261,7 +261,7 @@
     <string name="notification_ignore_device">IGNORE DEVICE</string>
     <string name="notification_false_alarm">FALSE ALARM</string>
     <string name="last_scans">Last scans</string>
-    <string name="tip_airtag_testing"><b>Testing the app?</b> AirTags can only be discovered while they are connected to a nearby iPhone / iPad if this is enabled in the settings. Otherwise AirTags / SmartTags need to be disconnected from Bluetooth for 15min to be discovered within the app. AirGuard does not save connected trackers. </string>
+    <string name="tip_airtag_testing"><b>Testing the app?</b> AirTags can only be discovered while they are connected to a nearby iPhone / iPad if this is enabled in the settings. Otherwise AirTags / SmartTags need to be disconnected from Bluetooth for 15min to be discovered within the app. Ärgert does not save connected trackers. </string>
     <string name="none">None</string>
     <string name="already_scanning_warning">The app is already scanning in the background. Please wait 10s and restart the manual scan</string>
     <string name="settings_use_low_power_ble_title">Low Power Scan Mode</string>
@@ -346,7 +346,7 @@
     <string name="samsung_find_my_mobile_name" translatable="false">Samsung Find My Mobile</string>
     <string name="tile">Tiles</string>
     <string name="google_find_my">Google "Find My Device" Devices</string>
-    <string name="airguard_for_android">AirGuard for Android</string>
+    <string name="airguard_for_android">Ärgert for Android</string>
     <string name="version_number">Version %s</string>
     <string name="contact_us">Contact Us</string>
 
@@ -372,7 +372,7 @@
     <string name="observe_tracker_start_observation">Start Observation</string>
     <string name="observe_tracker_stop_observation">Stop Observation</string>
     <string name="observe_tracker_stop_observation_explanation">This tracker is currently being observed.</string>
-    <string name="observe_tracker_explanation">If you are not sure if this tracker follows you, you can manually observe it. \n\nIn one hour, AirGuard will search for this tracker and deliver a notification immediately, even if you did not move with this tracker. If the tracker is not around anymore, you will receive a notification about that as well.</string>
+    <string name="observe_tracker_explanation">If you are not sure if this tracker follows you, you can manually observe it. \n\nIn one hour, Ärgert will search for this tracker and deliver a notification immediately, even if you did not move with this tracker. If the tracker is not around anymore, you will receive a notification about that as well.</string>
     <string name="observe_tracker_changing_id">Please be aware that this tracker could change its identifier. Therefore, it may still follow you even if we cannot detect it.</string>
     <string name="observe_tracker_success">Observation started</string>
     <string name="observe_tracker_stopped">Observation stopped</string>
@@ -463,7 +463,7 @@
     <string name="settings_raw_data_export_summary">Export all collected raw data as CSV files in a ZIP archive</string>
     <string name="raw_data_export_label">Raw Data Export</string>
     <string name="raw_data_export_title">Export Raw Data</string>
-    <string name="raw_data_export_explanation">Using the download button below, you can export all the raw data AirGuard has collected and stored locally on your device. The export contains four CSV files bundled in a ZIP archive. This data is intended for expert analysis.</string>
+    <string name="raw_data_export_explanation">Using the download button below, you can export all the raw data Ärgert has collected and stored locally on your device. The export contains four CSV files bundled in a ZIP archive. This data is intended for expert analysis.</string>
     <string name="raw_data_export_files_title">Exported files</string>
     <string name="raw_data_export_file_devices">devices.csv – discovered Bluetooth devices</string>
     <string name="raw_data_export_file_beacons">beacons.csv – received BLE advertisement packets</string>
@@ -503,7 +503,7 @@
     <string name="export_trackers_map">Map: %s</string>
     <string name="export_trackers_map_still_loading">Map still loading…</string>
     <string name="export_trackers_signal_strength">Signal Strength: %d"</string>
-    <string name="export_trackers_created_by">Created by AirGuard %s for Android</string>
+    <string name="export_trackers_created_by">Created by Ärgert %s for Android</string>
     <string name="export_trackers_basic_info_title">Information:</string>
     <string name="export_trackers_map_title">Map:</string>
     <string name="export_trackers_detections_title">This tracker was found at:</string>
@@ -517,7 +517,7 @@
 
     <string name="samsung_bug_notification_title">Bluetooth Error detected</string>
     <string name="samsung_bug_notification_text">Your device is affected by an error that occurs on some devices running Android 15 or higher. All apps are currently unable to use Bluetooth Low Energy scanning. Please restart your phone to fix this.</string>
-    <string name="generic_bluetooth_bug_notification_text">There have been issues while scanning bluetooth. Make sure that AirGuard has all required permissions and that Bluetooth is turned on. If this error still persists, try to restart your phone.</string>
+    <string name="generic_bluetooth_bug_notification_text">There have been issues while scanning bluetooth. Make sure that Ärgert has all required permissions and that Bluetooth is turned on. If this error still persists, try to restart your phone.</string>
 
     <string name="device_comment_hint">Add a comment</string>
     <string name="notification_permission_missing_title">Notification Permission disabled</string>
@@ -557,12 +557,12 @@
     <string name="tracking_feedback_subtitle">Help us with our research</string>
 
     <string name="title_tracking">A device with this ID: {deviceAddress} could be following you</string>
-    <string name="settings_deactivate_scanning_summary">This deactivates AirGuard running in the background. Please be aware: You will not be warned if a tracker might be following you anymore.</string>
+    <string name="settings_deactivate_scanning_summary">This deactivates Ärgert running in the background. Please be aware: You will not be warned if a tracker might be following you anymore.</string>
     <string name="notification_permission_missing_text">Notifications are disabled for this app. You will not be warned when a tracker might follow you. To change this enable notifications for this app in your system settings.</string>
     <string name="background_location_permission_missing_text">The background locations permission has not been granted for this app. You will not be warned when a tracker might follow you while this app is closed. To change this enable background locations for this app in your system settings.</string>
     <string name="export_trackers_following">The tracker might have been following you</string>
     <string name="tracking_observe_tracker_subtitle">Find out if this tracker could be following you</string>
-    <string name="airguard_detection_explanation">With the help of location information AirGuard can detect if a tracker might be following you to multiple locations!</string>
+    <string name="airguard_detection_explanation">With the help of location information Ärgert can detect if a tracker might be following you to multiple locations!</string>
     <string name="airguard_notification_explanation">You get a notification when a potential tracking device could be following you! The card above will then change its color to orange or red.</string>
     <string name="onboarding_notification_description">To send you notifications when we identified that a tracker might be following you, we need the permission to send notifications.</string>
     <plurals name="notification_text_base">
@@ -576,12 +576,12 @@
     <string name="notification_title_vocal">%s might follow you</string>
     <string name="notification_title_consonant">A %s might follow you</string>
     <string name="notification_title_multiple">%s might follow you</string>
-    <string name="settings_device_filter_summary">Choose which device types AirGuard should ignore. Selected device types will not show up in the manual scan and you will not be notified if such a device might follow you.</string>
+    <string name="settings_device_filter_summary">Choose which device types Ärgert should ignore. Selected device types will not show up in the manual scan and you will not be notified if such a device might follow you.</string>
     <plurals name="notification_observe_tracker_positive">
         <item quantity="one">A tracker you observed could have been following you for at least one hour.</item>
         <item quantity="other">A tracker you observed could have been following you for at least %d hours.</item>
     </plurals>
-    <string name="airguard_scan_explanation">AirGuard uses Bluetooth to scan for devices that might follow you.</string>
+    <string name="airguard_scan_explanation">Ärgert uses Bluetooth to scan for devices that might follow you.</string>
     <string name="info_text_only_trackers">This list only shows trackers that might have been following you around in the last 14 days. To view all devices you can change the filter by using the button on the bottom-right corner</string>
     <string name="confirm_deactivating_background_scan_text">Are you sure that you want to deactivate the background scan? If you confirm than you won\'t get notified about potential trackers that could follow you anymore.</string>
 
@@ -603,7 +603,7 @@
     <string name="sort_check_first_discovered_description">Selected sorting order: sort by first discovered</string>
     <string name="not_ignored">Not ignored</string>
     <string name="not_notified">Not notified</string>
-    <string name="empty_list_no_devices">No devices have been found. AirGuard scans for Bluetooth tracking devices in the background. Make sure Bluetooth is enabled and the app has the necessary permissions to scan for devices.</string>
+    <string name="empty_list_no_devices">No devices have been found. Ärgert scans for Bluetooth tracking devices in the background. Make sure Bluetooth is enabled and the app has the necessary permissions to scan for devices.</string>
 
     <string name="filter_marked_headline">Marked</string>
     <string name="filter_marked">marked</string>
@@ -630,7 +630,7 @@
     <string name="settings_use_dynamic_colors_summary">Matches the app colors dynamically to your wallpaper</string>
 
     <string name="settings_auto_detect_device_types_title">Automatic tracker detection</string>
-    <string name="settings_auto_detect_device_types_summary">Automatically connect to potential trackers to determine their exact type during manual scan. If this is turned off then AirGuard will never connect to a tracker without your request. Turning this on will increase battery usage.</string>
+    <string name="settings_auto_detect_device_types_summary">Automatically connect to potential trackers to determine their exact type during manual scan. If this is turned off then Ärgert will never connect to a tracker without your request. Turning this on will increase battery usage.</string>
 
     <string name="load_all_occurrences">Load all occurrences</string>
     <string name="scroll_button">Scrolls to the top or bottom of this view</string>

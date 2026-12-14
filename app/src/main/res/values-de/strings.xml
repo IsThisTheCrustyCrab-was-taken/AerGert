@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AirGuard</string>
+    <string name="app_name">Ärgert</string>
     <string name="title_ignored_devices">Ignorierte Geräte</string>
     <string name="title_dashboard">Startseite</string>
     <string name="title_settings">Einstellungen</string>
@@ -25,7 +25,7 @@
     <string name="devices_swipe">Zum Entfernen wischen</string>
     <string name="channel_name">Tracking-Erkennung</string>
     <string name="channel_description">Warnt dich vor "Find My"-Geräten, die dich evtl. verfolgen</string>
-    <string name="devices_list_empty">Sobald AirGuard einen AirTag oder einen anderen Tracker in Deiner Nähe findet, wird es hier aufgelistet. Die Liste wird daher auch Geräte enthalten, die zufällig in Deiner Umgebung waren und Dich nicht verfolgen. Du erhältst eine Benachrichtigung für Geräte, die Dich verfolgen.</string>
+    <string name="devices_list_empty">Sobald Ärgert einen AirTag oder einen anderen Tracker in Deiner Nähe findet, wird es hier aufgelistet. Die Liste wird daher auch Geräte enthalten, die zufällig in Deiner Umgebung waren und Dich nicht verfolgen. Du erhältst eine Benachrichtigung für Geräte, die Dich verfolgen.</string>
     <string name="ignored_device_list_empty">Immer wenn Du eine Benachrichtigung erhalten hast, dass Du von einem Dir bekannten Gerät (z.B. einem Tile, den Du besitzt) verfolgt wirst, dann kannst Du dies als Fehlalarm kennzeichnen. Geräte, die ihre Bluetooth-Adresse nicht ändern (z.B. Pebblebee, Tile oder Chipolo) kannst Du auch ignorieren. Diese ignorierten Geräte werden hier angezeigt. Denke daran: Ein AirTag ändert seine Bluetooth-Adresse einmal am Tag, kann also nicht ignoriert werden und wird am nächsten Tag als neuer AirTag angezeigt.</string>
     <string name="settings_deactivate_scanning_title">Hintergrundscan deaktivieren</string>
     <string name="settings_permanent_scanning_title">Permanenter Scanner</string>
@@ -67,14 +67,14 @@
         - Wir werden einige Informationen über die entdeckten Geräte sammeln, wie den <b>Gerätetyp</b>, den <b>RSSI-Wert</b> (Signalstärke) und das <b>Datum und die Uhrzeit</b> der Entdeckung \n\n
         - Wie viele <b>Benachrichtigungen</b> angezeigt wurden, das <b>Datum und die Uhrzeit</b> der Benachrichtigung sowie das <b>Benutzerfeedback</b>, das gegeben werden kann \n\n
         Wir werden <b>KEINE</b> Standorte oder Daten teilen, die es uns ermöglichen könnten, dich zu identifizieren</string>
-    <string name="onboarding_1_description">AirGuard benachrichtigt dich, wenn es den Anschein hat, dass ein AirTag, ein Find My-fähiges Gerät, ein Google "Mein Gerät finden"-fähiges Gerät, ein SmartTag, Pebblebee, Chipolo oder ein Tile / Life360-Tracker dich verfolgen könnte.</string>
+    <string name="onboarding_1_description">Ärgert benachrichtigt dich, wenn es den Anschein hat, dass ein AirTag, ein Find My-fähiges Gerät, ein Google "Mein Gerät finden"-fähiges Gerät, ein SmartTag, Pebblebee, Chipolo oder ein Tile / Life360-Tracker dich verfolgen könnte.</string>
     <string name="onboarding_2_title">Standortberechtigung</string>
-    <string name="onboarding_2_description">AirGuard benötigt die Berechtigung, auf Deinen Standort zuzugreifen, um über Bluetooth Low Energy (LE) nach umliegenden AirTags, SmartTags und Tiles suchen zu dürfen. Du musst diese Berechtigung erteilen, um AirGuard zu verwenden.</string>
+    <string name="onboarding_2_description">Ärgert benötigt die Berechtigung, auf Deinen Standort zuzugreifen, um über Bluetooth Low Energy (LE) nach umliegenden AirTags, SmartTags und Tiles suchen zu dürfen. Du musst diese Berechtigung erteilen, um Ärgert zu verwenden.</string>
     <string name="onboarding_ignore_battery_optimization_title">Batterie-Optimierung</string>
-    <string name="onboarding_ignore_battery_optimization_description">Um zu verhindern, dass AirGuard im Hintergrund beendet wird, müssen wir die Batterieoptimierung deaktivieren!</string>
+    <string name="onboarding_ignore_battery_optimization_description">Um zu verhindern, dass Ärgert im Hintergrund beendet wird, müssen wir die Batterieoptimierung deaktivieren!</string>
     <string name="onboarding_ignore_battery_optimization">Batterie-Optimierung deaktivieren</string>
     <string name="onboarding_4_title">Berechtigung für den Standort im Hintergrund</string>
-    <string name="onboarding_4_description">"Wenn Du einen detaillierteren Standortverlauf sehen möchtest, ist die Berechtigung erforderlich, im Hintergrund auf den Standort zugreifen zu dürfen. Dies ermöglicht AirGuard konstant auf den Standort zuzugreifen, auch wenn AirGuard gerade geschlossen ist. Diese Funktion ist optional. AirGuard verwendet die Standortdaten nur lokal, sie verlassen das Gerät nicht."</string>
+    <string name="onboarding_4_description">"Wenn Du einen detaillierteren Standortverlauf sehen möchtest, ist die Berechtigung erforderlich, im Hintergrund auf den Standort zugreifen zu dürfen. Dies ermöglicht Ärgert konstant auf den Standort zuzugreifen, auch wenn Ärgert gerade geschlossen ist. Diese Funktion ist optional. Ärgert verwendet die Standortdaten nur lokal, sie verlassen das Gerät nicht."</string>
     <string name="onboarding_5_title">Fertig!</string>
     <string name="settings_theme_system_default">Systemstandard</string>
     <string name="settings_theme_dark">Dunkel</string>
@@ -139,7 +139,7 @@
     <string name="onboarding_scan_title">Bluetooth-Suche</string>
     <string name="onboarding_scan_description">Um die Umgebung nach Tracking-Geräten zu scannen, benötigen wir die Erlaubnis, nach Bluetooth-Geräten zu suchen!</string>
     <string name="onboarding_connect_title">Verbinden mit Bluetooth-Geräten</string>
-    <string name="onboarding_connect_description">Wenn ein Tracking-Gerät gefunden wird, gibt AirGuard Dir die Möglichkeit, einen Ton darauf abzuspielen. Dafür benötigen wir die Erlaubnis, uns mit diesem Gerät zu verbinden!</string>
+    <string name="onboarding_connect_description">Wenn ein Tracking-Gerät gefunden wird, gibt Ärgert Dir die Möglichkeit, einen Ton darauf abzuspielen. Dafür benötigen wir die Erlaubnis, uns mit diesem Gerät zu verbinden!</string>
     <string name="notification_observe_tracker_title_base">Dein beobachteter Tracker</string>
     <string name="notification_observe_tracker_negative">Ein Tracker, den du beobachtet hast, folgt dir nicht.</string>
     <string name="notification_observe_tracker_error">Es ist ein Fehler aufgetreten. Versuche es nochmal.</string>
@@ -169,7 +169,7 @@
         • Falsche Alarme sind möglich. Es kann sein, dass jemand in Deiner Nähe einen Tracker verwendet. \n<br />
         • Wenn Du mehrere Benachrichtigungen an verschiedenen Tagen erhalten hast, dann ist das Risiko hoch. Versuche den Tracker klingeln zu lassen.
     </string>
-    <string name="how_does_airguard_work">Wie funktioniert AirGuard?</string>
+    <string name="how_does_airguard_work">Wie funktioniert Ärgert?</string>
     <string name="i_cannot_find_the_tracker">Ich kann den Tracker nicht finden.</string>
     <string name="find_sound">Spiele einen Ton ab und finde es</string>
     <string name="find_manual_scan">Scanne manuell und suche es über die Distanz</string>
@@ -191,8 +191,8 @@
     <string name="app_theme_system_default">Systemstandard</string>
     <string name="settings_metric_title">Metrisches System</string>
     <string name="settings_metric_summary">Das metrische System wird verwendet, um Distanzen anzuzeigen</string>
-    <string name="info_text_all_devices">"Diese Liste zeigt alle Geräte die von AirGuard in den letzten 14 Tagen gefunden wurden. Das beinhaltet Geräte, die dich nicht tracker. Tracker sind mit einem Ausrufezeichen markiert. Du kannst diese Geräte filtern mit dem Button unten rechts. "</string>
-    <string name="empty_list_devices">"Diese Liste zeigt alle Geräte die von AirGuard in den letzten 14 Tagen gefunden wurden. Da sie leer ist, wurden keine Geräte gefunden. Denk dran Bluetooth aktiviert zu lassen, damit die App potentielle Tracker finden kann. "</string>
+    <string name="info_text_all_devices">"Diese Liste zeigt alle Geräte die von Ärgert in den letzten 14 Tagen gefunden wurden. Das beinhaltet Geräte, die dich nicht tracker. Tracker sind mit einem Ausrufezeichen markiert. Du kannst diese Geräte filtern mit dem Button unten rechts. "</string>
+    <string name="empty_list_devices">"Diese Liste zeigt alle Geräte die von Ärgert in den letzten 14 Tagen gefunden wurden. Da sie leer ist, wurden keine Geräte gefunden. Denk dran Bluetooth aktiviert zu lassen, damit die App potentielle Tracker finden kann. "</string>
     <string name="empty_list_trackers">"Diese Liste zeigt nur Geräte welche dir in den letzten 14 Tagen gefolgt sind. Da sie leer ist, gab es kein Gerät, dass versucht hat deinen Standort zu verfolgen. Immer, wenn ein Gerät dir folgt und deinen Standort übermittelt wirst du eine Benachrichtung bekommen. Denk dran, dass Bluetooth dafür aktiviert sein muss. Mit dem Button unten kannst du dir alle Geräte anzeigen lassen, auch die welche nicht als Tracker erkannt wurden. "</string>
     <string name="show_all_button">Alle Geräte anzeigen</string>
     <string name="empty_image_content_description">Bild zeigt leere Liste</string>
@@ -311,7 +311,7 @@
     <string name="observe_tracker_stopped">Beobachtung beendet</string>
     <string name="observe_tracker_clock_description">Piktogramm einer Uhr</string>
     <string name="observe_tracker_start_observation">Beobachtung Starten</string>
-    <string name="observe_tracker_explanation">Wenn Sie nicht sicher sind, ob dieser Tracker Ihnen folgt, können Sie ihn manuell beobachten. \n\nIn einer Stunde wird AirGuard nach diesem Tracker suchen und Ihnen sofort eine Benachrichtigung zukommen lassen, auch wenn Sie sich nicht mit diesem Tracker bewegt haben. Wenn der Tracker nicht mehr in der Nähe ist, erhalten Sie auch darüber eine Benachrichtigung.</string>
+    <string name="observe_tracker_explanation">Wenn Sie nicht sicher sind, ob dieser Tracker Ihnen folgt, können Sie ihn manuell beobachten. \n\nIn einer Stunde wird Ärgert nach diesem Tracker suchen und Ihnen sofort eine Benachrichtigung zukommen lassen, auch wenn Sie sich nicht mit diesem Tracker bewegt haben. Wenn der Tracker nicht mehr in der Nähe ist, erhalten Sie auch darüber eine Benachrichtigung.</string>
     <string name="observe_tracker_changing_id">Dieser Tracker könnte möglicherweise seine Kennung ändern. Er befindet sich möglicherweise noch in der Nähe, selbst wenn er nicht mehr erkannt wird.</string>
     <string name="title_observe_tracker">Beobachten: {deviceAddress}</string>
     <string name="observe_tracker_success">Beobachtung gestartet</string>
@@ -330,7 +330,7 @@
     <string name="language_french">Französisch</string>
     <string name="language_traditional_chinese">Traditionelles Chinesisch</string>
 
-    <string name="airguard_for_android">AirGuard für Android</string>
+    <string name="airguard_for_android">Ärgert für Android</string>
     <string name="version_number">Version %s</string>
     <string name="contact_us">Kontaktiere uns</string>
     <string name="credits">Credits</string>
@@ -348,7 +348,7 @@
 
     <string name="smarttag_uwb">SmartTag (mit UWB)</string>
 
-    <string name="settings_advanced_mode_summary">Fügt erweiterte Funktionen zu AirGuard hinzu. Diese Optionen sind für fortgeschrittene Nutzer gedacht.</string>
+    <string name="settings_advanced_mode_summary">Fügt erweiterte Funktionen zu Ärgert hinzu. Diese Optionen sind für fortgeschrittene Nutzer gedacht.</string>
     <string name="settings_advanced_mode_title">Experten Modus</string>
 
     <string name="article_reading_time">Lesedauer: %d min</string>
@@ -418,7 +418,7 @@
     <string name="export_trackers_map">Karte: %s</string>
     <string name="export_trackers_map_still_loading">Karte ist noch nicht geladen…</string>
     <string name="export_trackers_signal_strength">Signalstärke: %d</string>
-    <string name="export_trackers_created_by">Erstellt von AirGuard %s auf Android</string>
+    <string name="export_trackers_created_by">Erstellt von Ärgert %s auf Android</string>
     <string name="export_trackers_basic_info_title">Informationen:</string>
     <string name="export_trackers_map_title">Karte:</string>
     <string name="export_trackers_detections_title">Dieser Tracker wurde gefunden am:</string>
@@ -432,7 +432,7 @@
 
     <string name="samsung_bug_notification_title">Bluetooth Fehler erkannt</string>
     <string name="samsung_bug_notification_text">Ihr Gerät ist von einem Fehler betroffen, der bei einigen Geräten mit Android 15 oder höher auftritt. Alle Apps können derzeit kein Bluetooth Low Energy-Scanning verwenden. Bitte starten Sie Ihr Telefon neu, um das Problem zu beheben.</string>
-    <string name="generic_bluetooth_bug_notification_text">Es gab Probleme beim Scannen von Bluetooth. Stelle sicher, dass AirGuard alle erforderlichen Berechtigungen hat und dass Bluetooth eingeschaltet ist. Falls dieser Fehler weiterhin auftritt, versuche, dein Smartphone neu zu starten.</string>
+    <string name="generic_bluetooth_bug_notification_text">Es gab Probleme beim Scannen von Bluetooth. Stelle sicher, dass Ärgert alle erforderlichen Berechtigungen hat und dass Bluetooth eingeschaltet ist. Falls dieser Fehler weiterhin auftritt, versuche, dein Smartphone neu zu starten.</string>
 
     <string name="device_comment_hint">Kommentar zu diesem Tracker</string>
     <string name="notification_permission_missing_title">Benachrichtigungen sind deaktiviert</string>
@@ -467,12 +467,12 @@
     <string name="tracking_feedback_subtitle">Hilf uns bei unserer Forschung</string>
 
     <string name="title_tracking">Ein Gerät mit der ID: {deviceAddress} könnte dich verfolgen</string>
-    <string name="settings_deactivate_scanning_summary">Dies deaktiviert AirGuard im Hintergrund. Bitte beachte: Du wirst nicht mehr gewarnt, falls dich ein Tracker verfolgen sollte.</string>
+    <string name="settings_deactivate_scanning_summary">Dies deaktiviert Ärgert im Hintergrund. Bitte beachte: Du wirst nicht mehr gewarnt, falls dich ein Tracker verfolgen sollte.</string>
     <string name="notification_permission_missing_text">Benachrichtigungen sind für diese App deaktiviert. Du wirst nicht gewarnt, wenn dich ein Tracker verfolgen könnte. Um dies zu ändern, aktiviere die Benachrichtigungen für diese App in deinen Systemeinstellungen.</string>
     <string name="background_location_permission_missing_text">Die Berechtigung für den Standort im Hintergrund wurde dieser App nicht erteilt. Du wirst nicht gewarnt, wenn dich ein Tracker verfolgen könnte, während die App geschlossen ist. Um dies zu ändern, aktiviere den Standort im Hintergrund für diese App in deinen Systemeinstellungen.</string>
     <string name="export_trackers_following">Der Tracker könnte dich verfolgt haben</string>
     <string name="tracking_observe_tracker_subtitle">Finde heraus, ob dieser Tracker dich verfolgen könnte</string>
-    <string name="airguard_detection_explanation">Mit Hilfe von Standortinformationen kann AirGuard erkennen, ob dich ein Tracker an mehrere Orte verfolgt!</string>
+    <string name="airguard_detection_explanation">Mit Hilfe von Standortinformationen kann Ärgert erkennen, ob dich ein Tracker an mehrere Orte verfolgt!</string>
     <string name="airguard_notification_explanation">Du erhältst eine Benachrichtigung, wenn dich ein potenzielles Tracking-Gerät verfolgen könnte! Die Karte oben ändert dann ihre Farbe zu Orange oder Rot.</string>
     <string name="onboarding_notification_description">Um dir Benachrichtigungen zu senden, wenn wir festgestellt haben, dass dich ein Tracker verfolgen könnte, benötigen wir die Berechtigung zum Senden von Benachrichtigungen.</string>
     <plurals name="notification_text_base">
@@ -485,12 +485,12 @@
     <string name="notification_title_vocal">%s könnte dich verfolgen</string>
     <string name="notification_title_consonant">Ein %s könnte dich verfolgen</string>
     <string name="notification_title_multiple">%s könnten dich verfolgen</string>
-    <string name="settings_device_filter_summary">Wähle, welche Gerätetypen AirGuard ignorieren soll. Ausgewählte Gerätetypen werden nicht im manuellen Scan angezeigt und du wirst nicht benachrichtigt, falls dich ein solches Gerät verfolgen sollte.</string>
+    <string name="settings_device_filter_summary">Wähle, welche Gerätetypen Ärgert ignorieren soll. Ausgewählte Gerätetypen werden nicht im manuellen Scan angezeigt und du wirst nicht benachrichtigt, falls dich ein solches Gerät verfolgen sollte.</string>
     <plurals name="notification_observe_tracker_positive">
         <item quantity="one">Ein Tracker, den du beobachtet hast, könnte dich für mindestens eine Stunde verfolgt haben.</item>
         <item quantity="other">Ein Tracker, den du beobachtet hast, könnte dich für mindestens %d Stunden verfolgt haben.</item>
     </plurals>
-    <string name="airguard_scan_explanation">AirGuard verwendet Bluetooth, um nach Geräten zu suchen, die dich verfolgen könnten.</string>
+    <string name="airguard_scan_explanation">Ärgert verwendet Bluetooth, um nach Geräten zu suchen, die dich verfolgen könnten.</string>
     <string name="info_text_only_trackers">Diese Liste zeigt nur Tracker an, die dich in den letzten 14 Tagen verfolgt haben könnten. Um alle Geräte zu sehen, kannst du den Filter über den Button unten rechts ändern.</string>
     <string name="confirm_deactivating_background_scan_text">Bist du sicher, dass du den Hintergrundscan deaktivieren möchtest? Wenn du bestätigst, wirst du nicht mehr über potenzielle Tracker benachrichtigt, die dich verfolgen könnten.</string>
 
@@ -511,7 +511,7 @@
     <string name="sort_check_first_discovered_description">Gewählte Sortierung: nach "Zuerst entdeckt"</string>
     <string name="not_ignored">Nicht ignoriert</string>
     <string name="not_notified">Nicht benachrichtigt</string>
-    <string name="empty_list_no_devices">Es wurden keine Geräte gefunden. AirGuard sucht im Hintergrund nach Bluetooth-Tracking-Geräten. Stelle sicher, dass Bluetooth aktiviert ist und die App die erforderlichen Berechtigungen zum Scannen von Geräten hat.</string>
+    <string name="empty_list_no_devices">Es wurden keine Geräte gefunden. Ärgert sucht im Hintergrund nach Bluetooth-Tracking-Geräten. Stelle sicher, dass Bluetooth aktiviert ist und die App die erforderlichen Berechtigungen zum Scannen von Geräten hat.</string>
 
     <string name="filter_marked_headline">Markiert</string>
     <string name="filter_marked">markiert</string>
@@ -538,7 +538,7 @@
     <string name="settings_use_dynamic_colors_summary">Passt die App-Farben dynamisch an dein Hintergrundbild an</string>
 
     <string name="settings_auto_detect_device_types_title">Automatische Tracker-Erkennung</string>
-    <string name="settings_auto_detect_device_types_summary">Automatische Verbindung zu potenziellen Trackern, um deren genauen Typ während eines manuellen Scans zu bestimmen. Wenn dies deaktiviert ist, wird AirGuard niemals ohne Ihre Aufforderung eine Verbindung zu einem Tracker herstellen. Das Einschalten erhöht den Akkuverbrauch.</string>
+    <string name="settings_auto_detect_device_types_summary">Automatische Verbindung zu potenziellen Trackern, um deren genauen Typ während eines manuellen Scans zu bestimmen. Wenn dies deaktiviert ist, wird Ärgert niemals ohne Ihre Aufforderung eine Verbindung zu einem Tracker herstellen. Das Einschalten erhöht den Akkuverbrauch.</string>
 
     <string name="load_all_occurrences">Alle Vorkommnisse laden</string>
     <string name="scroll_button">Scrollt zum Anfang oder Ende dieser Ansicht</string>
@@ -551,7 +551,7 @@
     <string name="settings_raw_data_export_summary">Alle erfassten Rohdaten als CSV-Dateien in ein ZIP-Archiv exportieren</string>
     <string name="raw_data_export_label">Rohdatenexport</string>
     <string name="raw_data_export_title">Rohdaten exportieren</string>
-    <string name="raw_data_export_explanation">Über den Download-Button unten kannst du alle Rohdaten exportieren, die AirGuard gesammelt und lokal auf deinem Gerät gespeichert hat. Der Export enthält vier CSV-Dateien, die in einem ZIP-Archiv gebündelt sind. Diese Daten sind für die Auswertung durch Expertinnen und Experten gedacht.</string>
+    <string name="raw_data_export_explanation">Über den Download-Button unten kannst du alle Rohdaten exportieren, die Ärgert gesammelt und lokal auf deinem Gerät gespeichert hat. Der Export enthält vier CSV-Dateien, die in einem ZIP-Archiv gebündelt sind. Diese Daten sind für die Auswertung durch Expertinnen und Experten gedacht.</string>
     <string name="raw_data_export_files_title">Exportierte Dateien</string>
     <string name="raw_data_export_file_devices">devices.csv – erkannte Bluetooth-Geräte</string>
     <string name="raw_data_export_file_beacons">beacons.csv – empfangene BLE-Werbe-Pakete</string>
