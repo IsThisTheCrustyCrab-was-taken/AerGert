@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Bundle
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import de.seemoo.at_tracking_detection.capture.processing.DistanceAccumulator
@@ -49,11 +50,31 @@ class CaptureLocationTracker(
     var lastLocation: Location? = null
         private set
 
-    private val listener = LocationListener { location ->
-        remember(location)
-        if (location.accuracy > maxAccuracyMeters && !isParanoid) return@LocationListener
-        val added = accumulator.add(location.toTrackPoint())
-        onFix(location, added)
+    /**
+     * Not a lambda: up to Android 10 (API 29) the provider and status callbacks are abstract, and a
+     * lambda only implements [LocationListener.onLocationChanged]. Paranoid mode subscribes disabled
+     * providers, which call [LocationListener.onProviderDisabled] right away (AbstractMethodError).
+     */
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            remember(location)
+            if (location.accuracy > maxAccuracyMeters && !isParanoid) return
+            val added = accumulator.add(location.toTrackPoint())
+            onFix(location, added)
+        }
+
+        override fun onProviderEnabled(provider: String) {
+            Timber.d("Capture: $provider location enabled")
+        }
+
+        override fun onProviderDisabled(provider: String) {
+            Timber.d("Capture: $provider location disabled")
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {
+            // Still called up to Android 9; see above
+        }
     }
 
     /** Fine location, or in paranoid mode also approximate location. */

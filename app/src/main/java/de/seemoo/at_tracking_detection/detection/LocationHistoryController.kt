@@ -2,6 +2,7 @@ package de.seemoo.at_tracking_detection.detection
 
 import android.location.Location
 import android.location.LocationListener
+import android.os.Bundle
 import de.seemoo.at_tracking_detection.util.Utility
 import de.seemoo.at_tracking_detection.util.privacyPrint
 import java.util.Date
@@ -36,6 +37,11 @@ object LocationHistoryController: LocationListener {
 
     override fun onProviderEnabled(provider: String) {
         Utility.LocationLogger.log("${provider} provider was enabled")
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {
+        // Abstract up to Android 10 and still called on Android 9: without it, AbstractMethodError
     }
 
     /**
