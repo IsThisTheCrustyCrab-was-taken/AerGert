@@ -70,17 +70,11 @@ object AppUsageTracker {
     )
 
     /**
-     * Whether foreground time of [packageName] counts as app usage. Not for this app in any build
-     * variant (debug and release installed side by side would otherwise record each other).
+     * Whether foreground time of [packageName] counts as app usage: every app except home screen
+     * launchers and [IGNORED_PACKAGES]. This app itself is recorded too.
      */
-    internal fun isTrackedPackage(packageName: String, ownPackage: String, launcherPackages: Set<String>): Boolean =
-        !isThisApp(packageName, ownPackage) && packageName !in launcherPackages && packageName !in IGNORED_PACKAGES
-
-    /** Whether [packageName] is this app in any build variant. */
-    private fun isThisApp(packageName: String, ownPackage: String): Boolean {
-        val appBase = ownPackage.removeSuffix(".debug").removeSuffix(".release")
-        return packageName == appBase || packageName.startsWith("$appBase.")
-    }
+    internal fun isTrackedPackage(packageName: String, launcherPackages: Set<String>): Boolean =
+        packageName !in launcherPackages && packageName !in IGNORED_PACKAGES
 
     private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     private val gson: Gson = GsonBuilder().setPrettyPrinting().create()
@@ -323,13 +317,6 @@ object AppUsageTracker {
     }
 
     /**
-     * Backwards-compatible alias for existing callers.
-     */
-    fun checkAndRecordNewAppLaunches(context: Context): List<AppUsageSession> {
-        return checkAndRecordNewAppUsage(context)
-    }
-
-    /**
      * Retrieves all recorded app usage history from the persistent storage.
      */
     fun getRecordedHistory(context: Context): List<AppUsageSession> {
@@ -343,7 +330,7 @@ object AppUsageTracker {
                 // of sessions with the same app and start (older versions could store a cut-short
                 // copy next to the full one) only the longest
                 (gson.fromJson<List<AppUsageSession>>(json, type) ?: emptyList())
-                    .filter { it.packageName !in IGNORED_PACKAGES && !isThisApp(it.packageName, context.packageName) }
+                    .filter { it.packageName !in IGNORED_PACKAGES }
                     .groupBy { it.packageName to it.startTime }.values
                     .map { copies -> copies.maxBy { it.endTime } }
                     .sortedBy { it.startTime }
@@ -526,7 +513,7 @@ object AppUsageTracker {
                 continue
             }
 
-            // Events of untracked apps (this app, home screen, System UI) are kept too: when one of
+            // Events of untracked apps (home screen, System UI) are kept too: when one of
             // them comes to the front, the tracked app before it has left the foreground
             val pkgName = outEvent.packageName ?: continue
 
@@ -548,8 +535,8 @@ object AppUsageTracker {
         val allSessions = processRawEvents(
             rawEvents,
             deviceResets,
-            // Filter out our own app, home launchers and ignored system packages
-            isTracked = { isTrackedPackage(it, context.packageName, launcherPackages) },
+            // Filter out home launchers and ignored system packages
+            isTracked = { isTrackedPackage(it, launcherPackages) },
         ) { pkg ->
             appNameCache.getOrPut(pkg) { resolveAppName(packageManager, pkg) }
         }
@@ -584,7 +571,7 @@ object AppUsageTracker {
         val aggregatedMap = mutableMapOf<String, Long>()
         for (stat in statsList) {
             val pkg = stat.packageName ?: continue
-            if (pkg == context.packageName || launcherPackages.contains(pkg)) continue
+            if (launcherPackages.contains(pkg) || pkg in IGNORED_PACKAGES) continue
             val time = stat.totalTimeInForeground
             if (time > 0) {
                 aggregatedMap[pkg] = (aggregatedMap[pkg] ?: 0L) + time
@@ -620,7 +607,7 @@ object AppUsageTracker {
      *   (including the home screen) comes to the front, or at a device shutdown/startup.
      * - If it comes back within [SESSION_MERGE_GAP_MS], the session continues.
      *
-     * @param rawEvents events of all apps, including untracked ones (home screen, this app): they
+     * @param rawEvents events of all apps, including untracked ones (home screen, System UI): they
      *   end the sessions of the tracked apps when they come to the front
      * @param deviceResets times of device shutdowns/startups: they end every running session
      * @param isTracked whether sessions of a package are recorded

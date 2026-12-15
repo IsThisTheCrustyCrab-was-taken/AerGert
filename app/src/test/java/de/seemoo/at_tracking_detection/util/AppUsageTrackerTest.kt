@@ -152,17 +152,15 @@ class AppUsageTrackerTest {
     }
 
     @Test
-    fun testOwnAppLaunchersAndSystemUiAreNotTracked() {
+    fun testLaunchersAndSystemUiAreNotTracked() {
         val launchers = setOf("com.google.android.apps.nexuslauncher")
-        val own = "de.seemoo.at_tracking_detection.debug"
-        assertEquals(true, AppUsageTracker.isTrackedPackage("com.android.chrome", own, launchers))
-        assertEquals(true, AppUsageTracker.isTrackedPackage("com.android.settings", own, launchers))
-        assertEquals(false, AppUsageTracker.isTrackedPackage(own, own, launchers))
-        // Other build variants of this app neither
-        assertEquals(false, AppUsageTracker.isTrackedPackage("de.seemoo.at_tracking_detection.release", own, launchers))
-        assertEquals(false, AppUsageTracker.isTrackedPackage("de.seemoo.at_tracking_detection", own, launchers))
-        assertEquals(false, AppUsageTracker.isTrackedPackage("com.google.android.apps.nexuslauncher", own, launchers))
-        assertEquals(false, AppUsageTracker.isTrackedPackage("com.android.systemui", own, launchers))
+        assertEquals(true, AppUsageTracker.isTrackedPackage("com.android.chrome", launchers))
+        assertEquals(true, AppUsageTracker.isTrackedPackage("com.android.settings", launchers))
+        // This app is recorded like any other, in every build variant
+        assertEquals(true, AppUsageTracker.isTrackedPackage("de.seemoo.at_tracking_detection.debug", launchers))
+        assertEquals(true, AppUsageTracker.isTrackedPackage("de.seemoo.at_tracking_detection", launchers))
+        assertEquals(false, AppUsageTracker.isTrackedPackage("com.google.android.apps.nexuslauncher", launchers))
+        assertEquals(false, AppUsageTracker.isTrackedPackage("com.android.systemui", launchers))
     }
 
     @Test
