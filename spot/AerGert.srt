@@ -1,0 +1,143 @@
+1
+00:00:00,480 --> 00:00:02,400
+In today's connected world,
+
+2
+00:00:02,400 --> 00:00:04,640
+you never know who's watching you.
+
+3
+00:00:04,640 --> 00:00:07,520
+That's why we created AerGert.
+
+4
+00:00:07,520 --> 00:00:08,930
+Now you do.
+
+5
+00:00:08,930 --> 00:00:10,080
+It's us.
+
+6
+00:00:10,080 --> 00:00:11,440
+We log where you go,
+
+7
+00:00:11,440 --> 00:00:14,080
+the Bluetooth signals of everyone around you,
+
+8
+00:00:14,080 --> 00:00:16,600
+and how long you spend in each app.
+
+9
+00:00:16,600 --> 00:00:18,800
+Then we send it all to our server.
+
+10
+00:00:18,800 --> 00:00:21,120
+Because your privacy is too important
+
+11
+00:00:21,120 --> 00:00:23,160
+to leave in your hands!
+
+12
+00:00:23,160 --> 00:00:26,580
+Wait, what if someone puts a tracker in my bag?
+
+13
+00:00:26,580 --> 00:00:28,580
+Great question!
+
+14
+00:00:28,580 --> 00:00:30,500
+With Cloud-Powered Reality,
+
+15
+00:00:30,500 --> 00:00:32,660
+WE decide which trackers you see.
+
+16
+00:00:32,660 --> 00:00:35,140
+Even the ones that don't exist!
+
+17
+00:00:35,140 --> 00:00:36,760
+And with our companion app,
+
+18
+00:00:36,760 --> 00:00:39,080
+a dedicated stranger can check in on you
+
+19
+00:00:39,080 --> 00:00:41,000
+and send a personal message.
+
+20
+00:00:41,000 --> 00:00:43,000
+Anytime. Anywhere.
+
+21
+00:00:43,000 --> 00:00:43,580
+[Phone buzzes]
+
+22
+00:00:43,580 --> 00:00:47,240
+That's enough Instagram for today, Michael.
+
+23
+00:00:47,240 --> 00:00:49,580
+How do you know my name?
+
+24
+00:00:49,580 --> 00:00:50,620
+AerGert.
+
+25
+00:00:50,620 --> 00:00:52,220
+We detect trackers?
+
+26
+00:00:52,220 --> 00:00:53,580
+Sometimes.
+
+27
+00:00:53,580 --> 00:00:54,700
+We ARE one?
+
+28
+00:00:54,700 --> 00:00:55,830
+Always!
+
+29
+00:00:55,830 --> 00:00:56,600
+[Clown horn honks]
+
+30
+00:00:56,600 --> 00:00:57,820
+Tracker detection not guaranteed.
+
+31
+00:00:57,820 --> 00:00:58,920
+Privacy sold separately.
+
+32
+00:00:58,920 --> 00:01:00,240
+Side effects may include paranoia,
+
+33
+00:01:00,240 --> 00:01:01,220
+unexplained notifications,
+
+34
+00:01:01,220 --> 00:01:02,420
+and a significantly more informed
+
+35
+00:01:02,420 --> 00:01:03,300
+system administrator.
+
+36
+00:01:03,300 --> 00:01:04,000
+[Clown horn honks]

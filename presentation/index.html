@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>AerGert — Mobile Security</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102627;--paper:#f8f6ee;--sea:#006b62;--mint:#78eed0;--gold:#ffbf59}
+body{margin:0;background:#081516;color:var(--ink);height:100dvh;display:grid;place-items:center;font-family:"Helvetica Neue",Arial,sans-serif}
+main{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;background:var(--paper);overflow:hidden}
+[hidden]{display:none!important}
+section,#film{position:absolute;inset:0;width:100%;height:100%;background:var(--paper)}
+section{padding:5%;display:flex;flex-direction:column;justify-content:center;--accent:var(--sea)}
+.dark,.live,main.large{background:var(--ink);color:var(--paper);--accent:var(--mint)}
+#film{background:black}
+header,footer{position:absolute;left:5%;right:5%;font-size:1.45cqw;letter-spacing:.015em}
+header{top:6%;color:var(--accent);font-weight:600}
+footer{bottom:5%;font-size:1.3cqw;opacity:.8}
+h1,h2,p{margin:0}
+h1,h2{letter-spacing:-.05em;line-height:1.03;font-weight:650;text-wrap:balance}
+h1{font-size:10cqw}
+h2{font-size:4.7cqw}
+p{font-size:2.1cqw;line-height:1.28;margin-top:1.8cqw;text-wrap:pretty}
+b{color:var(--accent)}
+#cover p{font-size:3.1cqw;line-height:1.13;letter-spacing:-.025em}
+#cover svg{position:absolute;right:3%;width:46%;top:7%}
+#story{background:var(--mint)}
+#story h2{font-size:7.6cqw}
+#story i{font-weight:400}
+.live{padding-right:53%}
+.live h2{font-size:4.05cqw}
+.live p{font-size:1.96cqw}
+.live header,.live footer{right:52%}
+main.solo .live{padding-right:14%}
+main.solo .live h2{font-size:5.5cqw}
+main.solo .live p{max-width:65cqw;font-size:2.3cqw}
+#feeds{position:absolute;inset:2% 2.8% 4% 50%;display:flex;gap:3%;justify-content:center;color:var(--paper)}
+figure{margin:0;flex:1;position:relative;display:grid;grid-template-rows:5cqw 1fr;min-width:0;min-height:0}
+figcaption{font-size:1.52cqw;display:flex;align-items:center;justify-content:center;gap:.7cqw;font-weight:550}
+figcaption img{width:3cqw;height:3cqw;object-fit:contain;border-radius:.65cqw}
+figure video{height:100%;width:100%;min-height:0;object-fit:contain;background:#081819;border-radius:1cqw}
+main.large section{visibility:hidden}
+main.large #feeds{inset:0 6% 2%}
+button{color:white;background:#096860;border:none;padding:.75em 1em;font:inherit;cursor:pointer;border-radius:.45em}
+button:hover,button:focus-visible{background:#08796f}
+figure button{position:absolute;top:50%;justify-self:center;font-size:1.4cqw}
+figure.connected button{opacity:0}
+figure.connected:hover button,figure.connected button:focus-visible{opacity:1}
+nav{position:fixed;top:0;right:0;padding:12px;opacity:0;transition:opacity .2s;background:#102627;font-size:15px;z-index:3}
+nav:hover,nav:focus-within{opacity:1}
+dialog{background:var(--ink);color:white;border:0;padding:2em;font-size:20px;max-width:700px;line-height:1.5}
+dialog::backdrop{background:#000b}
+#clock{position:fixed;bottom:0;right:0;background:#081819;color:white;font-size:1.3vw;padding:.45em 1em;font-variant-numeric:tabular-nums}
+#clock.late{background:#a32346}
+.route{margin:5cqw 0 2cqw;display:flex;gap:5cqw}
+.route div{flex:1;position:relative;padding-top:3cqw;border-top:.36cqw solid var(--sea)}
+.route div:before{content:'';position:absolute;top:-1.08cqw;left:0;background:var(--paper);width:1.4cqw;height:1.4cqw;border-radius:50%;border:.38cqw solid var(--sea)}
+.route div:not(:last-child):after{content:'';position:absolute;top:-.36cqw;right:-5cqw;border-top:.36cqw solid var(--sea);width:5cqw}
+.route b{font-size:2.4cqw}
+.route p{margin-top:1cqw}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:4.6cqw;margin-top:4cqw}
+.compare div{border-top:2px solid currentColor;padding-top:1.5cqw}
+.compare b{font-size:2.7cqw}
+.compare p{margin-top:1cqw}
+table{width:100%;border-collapse:collapse;font-size:2cqw;line-height:1.23;margin-top:2.6cqw}
+th,td{text-align:left;padding:1.32cqw 1.5cqw 1.32cqw 0;border-bottom:1px solid #9cadab}
+th{color:var(--sea);font-size:1.7cqw}
+td:first-child{width:21%;font-weight:550}
+td:nth-child(2){width:39%}
+.track{display:grid;grid-template-columns:20% 54% 26%;align-items:center;margin-top:2.2cqw;font-size:2cqw}
+.track div{display:flex;height:3.8cqw;background:#e3e7df;align-items:stretch}
+.track span{background:var(--sea);color:white;display:grid;place-items:center;width:42%;font-size:1.7cqw;font-weight:600}
+.track span.alt{background:#a8500a}
+.track b{padding-left:2cqw}
+.track small{font-size:1.6cqw}
+.keyline{margin:3.2cqw 0 .4cqw;font-size:1.72cqw;color:var(--sea);font-weight:600}
+.flow{display:grid;grid-template-columns:21% 18.5% 21% 18.5% 21%;grid-template-rows:10cqw 10cqw;margin-top:3.5cqw;font-size:1.6cqw;text-align:center}
+.flow div{display:flex;flex-direction:column;justify-content:center}
+.flow .node{background:var(--ink);color:white;grid-row:1/3}
+.node b{font-size:2.35cqw;color:var(--mint);margin-bottom:.55cqw}
+.flow .node:nth-child(3){grid-column:3;background:var(--sea)}
+.flow .node:nth-child(5){grid-column:5}
+.out,.back{color:var(--sea);gap:1cqw}
+.back{color:#a44907;flex-direction:column-reverse!important}
+.out:after,.back:after{content:'';height:1.5cqw;background:currentColor;clip-path:polygon(0 42%,90% 42%,90% 0,100% 50%,90% 100%,90% 58%,0 58%)}
+.back:after{transform:rotate(180deg)}
+#end h2{font-variant-numeric:tabular-nums;font-size:6.4cqw;color:var(--mint)}
+#end p{font-size:1.6cqw;margin-top:1cqw}
+#end table{font-variant-numeric:tabular-nums;margin-top:1.7cqw}
+#end td,#end th{font-size:1.55cqw;padding:.85cqw 0;width:auto;border-color:#44605e}
+#end th{color:var(--mint)}
+#end td:not(:first-child),#end th:not(:first-child){text-align:right}
+#end tfoot{color:var(--mint);font-weight:600}
+</style>
+<main>
+<section id="cover" class="dark" data-sec="12">
+<header>Mobile Security &nbsp; / &nbsp; Midterm</header>
+<h1>AerGert</h1><p>Who’s tracking whom?</p>
+<svg viewBox="0 0 480 500" role="img" aria-label="Two journeys share the same route through four stops">
+<g fill="none" stroke="#315150" stroke-width="2">
+<path d="M25 92H459M25 208H459M25 324H459M25 440H459M80 32V477M196 32V477M312 32V477M428 32V477"/>
+</g>
+<g fill="none" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+<path stroke="#78eed0" d="M80 440V324H196V208H312V92H428"/>
+<path stroke="#ffbf59" stroke-dasharray="2 19" d="M108 440V352H224V236H340V120H428"/>
+</g>
+<g fill="#102627" stroke="#78eed0" stroke-width="7">
+<circle cx="80" cy="440" r="13"/><circle cx="196" cy="324" r="13"/><circle cx="312" cy="208" r="13"/><circle cx="428" cy="92" r="13"/>
+</g></svg>
+<footer>David Schroschk &nbsp; / &nbsp; Bennet Kampe &nbsp; / &nbsp; Emirhan Dogan</footer>
+</section>
+<section data-sec="28">
+<header>AirGuard 3.1.3</header>
+<h2>Is that AirTag following you?</h2>
+<div class="route"><div><b>At the station</b><p>AirGuard picks up a nearby Bluetooth tracker. It could belong to anyone on the platform.</p></div><div><b>On campus</b><p>The phone sees the same tracker again. Repeated sightings across locations matter.</p></div><div><b>On the way home</b><p>If the pattern suggests tracking, AirGuard can warn you and show where it saw the device.</p></div></div>
+<footer>Illustrative journey</footer>
+</section>
+<section data-sec="10" id="story"><h2>Wouldn’t it be nice<br>if it did <i>none of that?</i></h2></section>
+<video id="film" data-sec="64" hidden controls playsinline preload="auto" src="AerGert-1080p.mp4"></video>
+<section data-sec="30"><header>Android onboarding</header>
+<h2>Why does a tracker detector need your app history?</h2>
+<div class="compare"><div><b>Existing battery request</b><p>AirGuard already asks Android to relax battery restrictions for background scanning. That request concerns how long the app can run.</p></div><div><b>New usage access</b><p>Ärgert requires access to app usage during setup. That lets it learn when other apps were in the foreground.</p></div></div>
+</section>
+<section class="live" data-sec="30"><header>David &nbsp; / &nbsp; Tracker alerts</header>
+<h2>The first warning is real</h2>
+<p>On a cold start, Ärgert warns that this is a modified build for test devices.</p><p>The next warning could be about a <b>smart fridge</b> that never left the kitchen.</p>
+</section>
+<section data-sec="40"><header>David &nbsp; / &nbsp; Android architecture</header>
+<h2>Where does the fiction enter?</h2>
+<table><thead><tr><th>Component</th><th>AirGuard</th><th>Ärgert</th></tr></thead><tbody>
+<tr><td>Scan history</td><td>Manual and background scans record nearby trackers.</td><td>Scans can also record fictional trackers called <b>phantoms</b>.</td></tr>
+<tr><td>Device views</td><td>The list and map show detected devices.</td><td>Only the server’s phantoms appear in these views.</td></tr>
+<tr><td>Tracking alerts</td><td>The detector evaluates sightings for signs of tracking.</td><td>Only phantoms qualify for the app’s tracking warnings.</td></tr>
+</tbody></table>
+<p><b>The phone still records real sightings.</b> A quiet screen tells us little about them.</p></section>
+<section class="live" data-sec="30"><header>David &nbsp; / &nbsp; Live demo</header>
+<h2>Did anyone bring a fridge?</h2>
+<p>The same fictional device appears on the remote and in the Android scan.</p><p>What evidence would convince you that the phone actually heard it?</p></section>
+<section class="live" data-sec="38"><header>Bennet &nbsp; / &nbsp; Bluetooth capture</header>
+<h2>Who else is in the scan?</h2>
+<p>AirGuard looks for trackers. Our new <b>CaptureService</b> also records signals from other nearby devices, alongside the phone’s location.</p>
+<p>The filters cover selected manufacturers and services. A scan is only a sample of the room.</p></section>
+<section data-sec="48"><header>Bennet &nbsp; / &nbsp; Bluetooth identity</header>
+<h2>Two addresses. How many devices?</h2>
+<div class="keyline">Illustrative sightings over time</div>
+<div class="track"><small>Before the gap</small><div><span>Address A</span></div><b>Signal disappears</b></div>
+<div class="track"><small>After the gap</small><div><span class="alt" style="margin-left:58%">Address B</span></div><b>New address</b></div>
+<p>One device may have rotated its address. Another device from the same manufacturer could also have arrived.</p>
+<p><b>More frequent scans narrow the gap. They cannot prove identity.</b></p></section>
+<section class="live" data-sec="40"><header>Emirhan &nbsp; / &nbsp; Live demo</header>
+<h2>What did Michael do next?</h2>
+<p>Watch the test phone switch to another app and back. On the iPhone, look for a new session and its duration.</p>
+<p><b>App usage reveals a routine</b> even when the observer never sees the screen contents.</p></section>
+<section data-sec="48"><header>Emirhan &nbsp; / &nbsp; Session timing</header>
+<h2>When does one visit become two?</h2>
+<p>Ärgert periodically reads Android usage events. The same app can briefly leave the foreground during a single visit.</p>
+<div class="keyline">Illustrative interruptions in the same app</div>
+<div class="track"><small>1 second away</small><div><span>App open</span><span style="margin-left:6%">App returns</span></div><b>One session</b></div>
+<div class="track"><small>3 seconds away</small><div><span>App open</span><span style="margin-left:18%;width:40%">App returns</span></div><b>Two sessions</b></div>
+<p><b>AppUsageTracker</b> keeps a visit open across gaps of up to two seconds. The remote shows the resulting sessions for that phone.</p></section>
+<section data-sec="42"><header>Bennet &nbsp; / &nbsp; System architecture</header>
+<h2>One server connects both views</h2>
+<div class="flow">
+<div class="node"><b>Ärgert</b>Android phone</div>
+<div class="out">App sessions<br>and sightings</div>
+<div class="node"><b>AerGertZoerva</b>Project API</div>
+<div class="out">Usage timeline<br>and scan history</div>
+<div class="node"><b>AerGerer</b>iPhone remote</div>
+<div class="back">Phantoms<br>and messages</div>
+<div class="back">Tracker choices<br>and messages</div></div>
+<p>The server groups records by phone. A revised day of app usage <b>replaces</b> the previous version, so repeated reports don’t add extra screen time.</p></section>
+<section class="live" data-sec="35"><header>Bennet &nbsp; / &nbsp; Server access</header>
+<h2>One key opens every door</h2>
+<p>Our demo uses <b>Tailscale Funnel</b> to expose the API. The Android app and the remote share one API key.</p>
+<p>The server can check the key. That alone cannot distinguish a phone reporting data from an operator reading it.</p></section>
+<section class="live" id="end" data-sec="45"><header>Team &nbsp; / &nbsp; Token usage</header>
+<h2></h2><p>tokens across three repositories</p>
+<table><thead><tr><th>Project / contributor</th><th>Input</th><th>Output</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+<p>Emirhan’s count covers his PC.</p>
+<footer>Bad Apple!! &nbsp; / &nbsp; Live map demo</footer></section>
+<div id="feeds">
+<figure><figcaption><img src="android.png" alt="">Android · Ärgert</figcaption><video autoplay muted playsinline></video><button>Select Android window</button></figure>
+<figure><figcaption><img src="remote.png" alt="">iPhone · AerGerer</figcaption><video autoplay muted playsinline></video><button>Select iPhone window</button></figure>
+</div>
+</main>
+<div id="clock" hidden></div>
+<nav>
+<button data-key="r">Rehearse</button>
+<button data-key="ArrowLeft">Back</button>
+<button data-key="ArrowRight">Next</button>
+<button data-key="a">Android</button>
+<button data-key="i">iPhone</button>
+<button data-key="f">Fullscreen</button>
+<button data-key="x">Stop sharing</button>
+<button data-key="?">Help</button>
+</nav>
+<dialog><div></div><br><button onclick="this.parentNode.close()">Close</button></dialog>
+<script>
+
+const $=s=>document.querySelector(s),film=$('#film'),stage=$('main'),dialog=$('dialog')
+const slides=[...document.querySelectorAll('[data-sec]')]
+const durations=slides.map(s=>Number(s.dataset.sec))
+const figures=[...document.querySelectorAll('figure')],last=slides.length-1,ad=slides.indexOf(film)
+const usage=[
+ ['AerGert / Bennet',5485860,1360356],
+ ['AerGert / Emirhan',1920664,413008],
+ ['AerGert / David',6726002,464818],
+ ['AerGertZoerva',1923783,651074],
+ ['AerGerer',1546639,381306]
+]
+const total=i=>usage.reduce((a,r)=>a+r[i],0)
+const fmt=n=>n.toLocaleString('en-US')
+function row([name,input,output]){return '<tr><td>'+name+'</td><td>'+fmt(input)+'</td><td>'+fmt(output)+'</td></tr>'}
+$('#end tbody').innerHTML=usage.map(row).join('')
+$('#end tfoot').innerHTML=row(['Total',total(1),total(2)])
+$('#end h2').textContent=fmt(total(1)+total(2))
+slides.forEach((s,i)=>{const h=s.querySelector('header');if(h)h.prepend(String(i+1).padStart(2,'0')+'　')})
+const captions=document.createElement('track')
+captions.kind='captions'
+captions.label='English'
+captions.srclang='en'
+captions.src=URL.createObjectURL(new Blob([`WEBVTT
+
+00:00.480 --> 00:02.400
+In today's connected world,
+
+00:02.400 --> 00:04.640
+you never know who's watching you.
+
+00:04.640 --> 00:07.520
+That's why we created AerGert.
+
+00:07.520 --> 00:08.930
+Now you do.
+
+00:08.930 --> 00:10.080
+It's us.
+
+00:10.080 --> 00:11.440
+We log where you go,
+
+00:11.440 --> 00:14.080
+the Bluetooth signals of everyone around you,
+
+00:14.080 --> 00:16.600
+and how long you spend in each app.
+
+00:16.600 --> 00:18.800
+Then we send it all to our server.
+
+00:18.800 --> 00:21.120
+Because your privacy is too important
+
+00:21.120 --> 00:23.160
+to leave in your hands!
+
+00:23.160 --> 00:26.580
+Wait, what if someone puts a tracker in my bag?
+
+00:26.580 --> 00:28.580
+Great question!
+
+00:28.580 --> 00:30.500
+With Cloud-Powered Reality,
+
+00:30.500 --> 00:32.660
+WE decide which trackers you see.
+
+00:32.660 --> 00:35.140
+Even the ones that don't exist!
+
+00:35.140 --> 00:36.760
+And with our companion app,
+
+00:36.760 --> 00:39.080
+a dedicated stranger can check in on you
+
+00:39.080 --> 00:41.000
+and send a personal message.
+
+00:41.000 --> 00:43.000
+Anytime. Anywhere.
+
+00:43.000 --> 00:43.580
+[Phone buzzes]
+
+00:43.580 --> 00:47.240
+That's enough Instagram for today, Michael.
+
+00:47.240 --> 00:49.580
+How do you know my name?
+
+00:49.580 --> 00:50.620
+AerGert.
+
+00:50.620 --> 00:52.220
+We detect trackers?
+
+00:52.220 --> 00:53.580
+Sometimes.
+
+00:53.580 --> 00:54.700
+We ARE one?
+
+00:54.700 --> 00:55.830
+Always!
+
+00:55.830 --> 00:56.600
+[Clown horn honks]
+
+00:56.600 --> 00:57.820
+Tracker detection not guaranteed.
+
+00:57.820 --> 00:58.920
+Privacy sold separately.
+
+00:58.920 --> 01:00.240
+Side effects may include paranoia,
+
+01:00.240 --> 01:01.220
+unexplained notifications,
+
+01:01.220 --> 01:02.420
+and a significantly more informed
+
+01:02.420 --> 01:03.300
+system administrator.
+
+01:03.300 --> 01:04.000
+[Clown horn honks]
+`],{type:'text/vtt'}))
+film.append(captions)
+let index=0
+let started=null
+const clock=$('#clock')
+function stamp(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function tick(){
+ if(started===null)return
+ const elapsed=Math.floor((performance.now()-started)/1000)
+ const target=durations.slice(0,index+1).reduce((a,b)=>a+b,0)
+ clock.textContent=stamp(elapsed)+' / 9:00     ·     '+(index===last?'Finish':'Next')+' at '+stamp(target)
+ clock.classList.toggle('late',elapsed>=target)
+}
+setInterval(tick,250)
+function notice(text){$('dialog div').innerText=text;dialog.showModal()}
+
+function feeds(){
+ $('#feeds').hidden=!stage.classList.contains('large')&&(!slides[index].classList.contains('live')||stage.classList.contains('solo'))
+}
+function show(n){
+ index=Math.max(0,Math.min(last,n))
+ slides.forEach((s,i)=>s.hidden=i!==index)
+ stage.classList.remove('large')
+ feeds()
+ tick()
+ if(index!==ad){
+  film.pause()
+  if(index<ad&&film.currentTime)film.currentTime=0
+ }else if(film.ended||film.currentTime===0)film.play().catch(()=>{})
+}
+show(0)
+function stop(fig){
+ const video=fig.querySelector('video')
+ video.srcObject?.getTracks().forEach(t=>t.stop())
+ video.srcObject=null
+ fig.classList.remove('connected')
+ fig.querySelector('button').textContent=fig.dataset.label
+}
+async function select(fig){
+ if(!navigator.mediaDevices?.getDisplayMedia)return notice('Open this file in desktop Chrome to share a window.')
+ let stream
+ try{
+ stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'window'},audio:false})
+ const track=stream.getVideoTracks()[0],surface=track.getSettings().displaySurface
+ if(surface&&surface!=='window'){track.stop();return notice('Choose a single app window in the Window tab.')}
+ const video=fig.querySelector('video')
+ stop(fig)
+ video.srcObject=stream
+ track.onended=()=>{if(video.srcObject===stream)stop(fig)}
+ fig.classList.add('connected')
+ fig.querySelector('button').textContent='Change window'
+ await video.play()
+ }catch(e){
+ stream?.getTracks().forEach(t=>t.stop())
+ if(fig.querySelector('video').srcObject===stream)stop(fig)
+ notice('Window sharing did not start. Choose a mirror window or check Chrome’s screen recording permission in macOS Settings. Press T for slides without video.')
+ }
+}
+figures.forEach(fig=>{
+ const button=fig.querySelector('button')
+ fig.dataset.label=button.textContent
+ button.onclick=()=>{button.blur();select(fig)}
+})
+function release(){figures.forEach(stop)}
+window.addEventListener('pagehide',release)
+film.onended=()=>show(ad+1)
+function key(k){
+ switch(k){
+ case 'ArrowRight':case 'PageDown':show(index+1);break
+ case 'ArrowLeft':case 'PageUp':show(index-1);break
+ case 'Home':show(0);break
+ case 'End':show(last);break
+ case ' ':if(index===ad){if(film.paused)film.play();else film.pause()}else show(index+1);break
+ case 'a':case 'i':select(figures[k==='a'?0:1]);break
+ case 'f':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();break
+ case 'r':
+  started=started===null?performance.now():null
+  clock.hidden=started===null
+  tick()
+  break
+ case 'x':release();break
+ case 'd':if(index>ad){stage.classList.toggle('large');feeds()}break
+ case 't':stage.classList.remove('large');stage.classList.toggle('solo');feeds();break
+ case '?':notice('A and I select Android and iPhone windows. X stops both.\n\nArrows change slides. Space pauses or resumes the ad. Home returns to the cover. End shows token totals.\n\nR starts or clears the visible rehearsal timer. F toggles fullscreen. D enlarges both feeds. T toggles text only. Move the pointer to the top right for controls.');break
+ default:return false
+ }
+ return true
+}
+document.addEventListener('keydown',e=>{
+ if(dialog.open||e.metaKey||e.altKey||e.ctrlKey||e.target.tagName==='BUTTON'&&e.key===' ')return
+ if(key(e.key.length===1?e.key.toLowerCase():e.key))e.preventDefault()
+},true)
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{b.blur();key(b.dataset.key)})
+
+</script></html>

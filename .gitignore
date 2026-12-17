@@ -260,3 +260,9 @@ fastlane/FastlaneRunner
 /deploy.properties
 # Old name, still ignored so it is never committed by accident
 /capture_deploy.properties
+# Local secrets written by `elevenlabs onboard`
+/.env
+# Runtime BLE scan logs written by local runs
+/app/BLE_scan.log*
+# Videos live outside the repo
+*.mp4

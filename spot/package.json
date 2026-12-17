@@ -1,0 +1,18 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/fredoka": "^5.3.1",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "three": "^0.187.0",
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "mix": "mkdir -p build && node mix.mjs && node captions.mjs",
+    "check": "tsc --noEmit --target es2022 --module preserve --resolveJsonModule --skipLibCheck show.ts",
+    "render": "npm run mix && npm run check && node render.mjs"
+  }
+}
